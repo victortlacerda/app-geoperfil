@@ -1,5 +1,6 @@
 // Leitura e gravação do arquivo de projeto (.json).
 import { VERSAO, novoFuro, novoProjeto, num, uid, estiloPadrao } from './projeto.js';
+import { implantacaoPadrao } from '../geo/implantacao.js';
 
 /** Valida e normaliza um projeto lido de JSON. Lança erro se o formato não for reconhecido. */
 export function carregarProjeto(dados) {
@@ -27,6 +28,7 @@ export function carregarProjeto(dados) {
     ...(['interpolado', 'suave', 'degrau'].includes(c.modo) && c.modo !== 'interpolado' ? { modo: c.modo } : {}),
     ...(c.ajustes && typeof c.ajustes === 'object' ? { ajustes: Object.fromEntries(Object.entries(c.ajustes).filter(([, v]) => Number.isFinite(v))) } : {}),
   }));
+  p.implantacao = implantacaoPadrao(dados.implantacao || {});
   return p;
 }
 

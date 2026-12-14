@@ -1,3 +1,4 @@
+import { implantacaoPadrao } from '../geo/implantacao.js';
 // Modelo de dados. Tudo em metros; x = Leste, y = Norte (Norte para cima).
 //
 // O furo guarda o boletim metro a metro em `metros`, só com o que foi digitado
@@ -52,7 +53,7 @@ export function novoFuro(d = {}) {
 }
 
 export function novoProjeto(nome = 'Novo projeto') {
-  return { version: VERSAO, projeto: { nome, crs: 'local', fusoUTM: '23S', fundo: 'mapa', modoSPT: 'metro', estilo: estiloPadrao(), naProjeto: null, referencias: [] }, cores: {}, furos: [], cortes: [] };
+  return { version: VERSAO, projeto: { nome, crs: 'local', fusoUTM: '23S', fundo: 'mapa', modoSPT: 'metro', estilo: estiloPadrao(), naProjeto: null, referencias: [] }, cores: {}, furos: [], cortes: [], implantacao: implantacaoPadrao() };
 }
 
 /**

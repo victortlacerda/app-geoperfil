@@ -357,7 +357,7 @@ export function dominio(pontos, { margem } = {}) {
  *   naMalha(x, y) → { contatos, na }   // bilinear na malha (coerente com o desenho)
  * }
  */
-export function modeloBloco(furosTodos, { cortes = [], resolucao = 100, margem, porHorizonte = false } = {}) {
+export function modeloBloco(furosTodos, { cortes = [], resolucao = 100, margem, porHorizonte = false, terreno = null, extras = [] } = {}) {
   const furos = furosDoModelo(furosTodos);
   if (!furos.length) return null;
   const reais = furos.map((f) => colunaDoFuro(f, { porHorizonte }));
@@ -379,7 +379,8 @@ export function modeloBloco(furosTodos, { cortes = [], resolucao = 100, margem, 
   });
   const { unidades, espessuras } = colunaEstratigrafica(colunas);
   const nU = unidades.length;
-  const dom = dominio(colunas, { margem });
+  // extras: pontos que o bloco também precisa cobrir (plataformas, prédio, fundações)
+  const dom = dominio([...colunas, ...extras.map(([x, y]) => ({ x, y }))], { margem });
 
   // terreno: superfície suave; espessuras: lineares na triangulação (exatas nas
   // colunas, sem ultrapassar os valores; na linha de cada corte, igual ao 2D)
@@ -393,7 +394,8 @@ export function modeloBloco(furosTodos, { cortes = [], resolucao = 100, margem, 
   const tpsNA = comNA.length ? criarTPS(comNA) : null, cNA = tpsNA ? tpsNA.campo(comNA.map((c) => c.na)) : null;
 
   const pontual = (x, y) => {
-    const t = Math.min(terMax + terPad, Math.max(terMin - terPad, tps.avaliar(x, y, [cTer])[0]));
+    // terreno: da topografia quando houver (as camadas descem junto, pelas espessuras), senão dos furos
+    const t = terreno ? terreno(x, y) : Math.min(terMax + terPad, Math.max(terMin - terPad, tps.avaliar(x, y, [cTer])[0]));
     const v = lin.avaliar(x, y, cEsp);
     const c = [t];
     for (let k = 0; k < nU; k++) c.push(c[k] - Math.min(maxEsp[k], Math.max(0, v[k])));
