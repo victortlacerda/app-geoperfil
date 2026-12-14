@@ -4,7 +4,7 @@
 
 Lance os furos na planta, preencha o boletim metro a metro e trace o corte. O GeoPerfil correlaciona as camadas entre os furos, desenha o perfil 2D com hachuras e monta o modelo geológico em 3D. Tudo sai pronto para o projeto: prancha A0 a A3 com vários cortes, planta-chave e carimbo, PDF do perfil em A3, boletim individual em PDF e DXF para o CAD.
 
-**[▶ Abrir o GeoPerfil](https://victortlacerda.github.io/app-geoperfil/)**: grátis, sem cadastro e sem instalar nada. O projeto de exemplo já vem carregado: 10 furos numa encosta de gnaisse, duas sondagens mistas (SPT + rotativa) e matacões, com levantamento topográfico, três platôs, um prédio de 10 pavimentos com subsolo, 18 fundações e três cortes prontos. O botão **Exemplo** abre de novo.
+**[▶ Abrir o GeoPerfil](https://victortlacerda.github.io/app-geoperfil/)**: grátis, sem cadastro e sem instalar nada. O projeto de exemplo já vem carregado: 10 furos numa encosta de gnaisse, duas sondagens mistas (SPT + rotativa) e matacões, com levantamento topográfico, três platôs, uma torre de 12 pavimentos com subsolo, 50 fundações, três cortes prontos e a prancha com carimbo preenchido, como numa obra. O botão **Exemplo** abre de novo.
 
 [![Testes e deploy](https://github.com/victortlacerda/app-geoperfil/actions/workflows/pages.yml/badge.svg)](https://github.com/victortlacerda/app-geoperfil/actions/workflows/pages.yml)
 
@@ -79,16 +79,24 @@ A aba **Implantação** leva o projeto para cima do terreno investigado:
 
 | 3D aberto no corte C–C' | Perfil C–C' pelos três platôs |
 |---|---|
-| ![Modelo 3D aberto no corte C–C', com os degraus de terraplenagem, o prédio de 10 pavimentos e os furos](docs/img/implantacao-3d.jpg) | ![Perfil C–C' com o estacionamento, o platô do edifício e o de lazer, corte e aterro hachurados, subsolo, estacas e tubulão](docs/img/implantacao-perfil.jpg) |
+| ![Modelo 3D aberto no corte C–C', com os degraus de terraplenagem, a torre de 12 pavimentos e os furos](docs/img/implantacao-3d.jpg) | ![Perfil C–C' com o estacionamento, o platô do edifício e o de lazer, corte e aterro hachurados, subsolo, estacas e tubulão](docs/img/implantacao-perfil.jpg) |
 
 ### Exemplo de implantação
 
-O projeto **Exemplo** traz uma implantação completa sobre a encosta:
+O projeto **Exemplo** foi montado para usar todas as funcionalidades, como um projeto real:
+
+- **Investigação**: 10 furos em UTM SIRGAS 2000 (fuso 23S), dois mistos (SPT + rotativa, com REC e RQD), matacões e critérios de parada.
+- **Cortes**: A–A' e B–B' no modo Suave (o A–A' com dois contatos ajustados à mão) e C–C' no modo Interpolado.
+- **Desenho**: NA de projeto na cota 888,00, linha de referência no piso do subsolo (890,00) e carimbo da prancha preenchido, com duas revisões.
 
 - **Topografia**: levantamento com 2.352 pontos cotados (malha de 5 m) que passa exatamente pelas bocas dos furos, com um talvegue raso a leste.
 - **Três platôs em degraus**, com taludes de corte 1 H : 1 V e de aterro 1,5 H : 1 V: estacionamento na cota 887,50, platô do edifício na 893,00 e área de lazer na 902,00.
-- **Prédio** de 10 pavimentos com térreo na cota 893,00 e 1 subsolo.
-- **18 fundações**: 12 estacas hélice contínua Ø 60 cm × 15 m sob a torre, 4 sapatas de 1,5 × 1,5 m na guarita e 2 tubulões Ø 1,0 m com base de 2,0 m sob o reservatório.
+- **Torre A**, de 12 pavimentos, com térreo na cota 893,00 e 1 subsolo (piso na 890,00).
+- **50 fundações**, nas três referências de cota:
+  - sob a torre, um pilar a cada ~8,3 × 8,0 m: 40 estacas hélice contínua (Ø 50 cm × 12 m na periferia e Ø 60 cm × 14 m no miolo), com topo 0,80 m abaixo do piso do subsolo, e 2 tubulões no núcleo, com a ponta na cota 880,50;
+  - 4 sapatas de 1,5 × 1,5 m na guarita, com base a 1,5 m do platô;
+  - 2 sapatas giradas no abrigo de gás, fora dos platôs, com base a 1,0 m do terreno natural;
+  - 2 tubulões sob o reservatório, com topo (901,50) e ponta (894,50) em cota absoluta.
 - **Corte C–C'**, no sentido da encosta, atravessando os três platôs.
 
 Para testar a importação e a ida e volta pelo CAD, os mesmos dados estão em [`docs/exemplos`](docs/exemplos): [`topografia-pontos.csv`](docs/exemplos/topografia-pontos.csv) (x; y; z), [`levantamento-topografico.dxf`](docs/exemplos/levantamento-topografico.dxf) (curvas de nível de 1 m, mestras a cada 5 m), [`locacao-fundacoes.dxf`](docs/exemplos/locacao-fundacoes.dxf) (planta de locação com os blocos das fundações e a biblioteca) e [`encosta-de-gnaisse.geoperfil.json`](docs/exemplos/encosta-de-gnaisse.geoperfil.json) (o projeto inteiro, para o botão **Abrir**). Eles são gerados a partir do exemplo do app por `node scripts/exemplos-implantacao.mjs`.

@@ -66,18 +66,39 @@ export function registrosDemo() {
 }
 
 export function projetoDemo() {
-  const p = novoProjeto('Encosta de gnaisse (exemplo)');
+  const p = novoProjeto('Residencial Encosta – Torre A (exemplo)');
   p.projeto.fusoUTM = '23S';
   aplicarImportacao(p, registrosDemo());
+  p.projeto.crs = 'utm';
+  // ids fixos: os contatos ajustados à mão nos cortes são guardados pelos ids dos furos
+  p.furos.forEach((f) => { f.id = `f_demo_${f.nome.toLowerCase().replace(/[^a-z0-9]/g, '')}`; });
   p.projeto.estilo = { ...(p.projeto.estilo || {}), cor: 'horizonte' };
+  // NA de projeto e piso do subsolo como linha de referência (perfil, PDF, DXF e 3D)
+  p.projeto.naProjeto = 888.0;
+  p.projeto.referencias = [{ nome: 'Piso do subsolo', cota: 890.0 }];
+  // carimbo da prancha preenchido como numa entrega
+  p.projeto.prancha = {
+    formato: 'A1', exagero: 1, cortes: null,
+    titulo: 'PERFIS GEOLÓGICO-GEOTÉCNICOS', cliente: 'Construtora Horizonte (fictícia)', obra: 'Residencial Encosta – Torre A',
+    local: 'Belo Horizonte – MG', responsavel: 'Responsável técnico (exemplo)', registro: 'CREA-MG 000000/D', codigo: 'GEO-PE-001', folha: '01/01',
+    revisoes: [
+      { rev: '00', data: '20/11/2026', descricao: 'Emissão inicial', por: 'GeoPerfil' },
+      { rev: '01', data: '14/12/2026', descricao: 'Inclusão da implantação (platôs, torre e fundações)', por: 'GeoPerfil' },
+    ],
+  };
   // implantação: levantamento topográfico da encosta, três platôs em degraus
-  // (estacionamento, edifício e lazer), prédio de 10 pavimentos com 1 subsolo,
-  // estacas sob a torre, sapatas na guarita e tubulões sob o reservatório
+  // (estacionamento, edifício e lazer), torre de 12 pavimentos com 1 subsolo,
+  // estacas e tubulões sob a torre, sapatas na guarita e no abrigo de gás e
+  // tubulões sob o reservatório
   p.implantacao = implantacaoDemo();
   p.cortes = [
-    { id: 'c_demo_a', nome: "A–A'", p1: [610000, 7795030], p2: [610150, 7795240], lado: 1, faixa: 25, incluir: 'ambos', modo: 'suave' },
+    // A–A' tem dois contatos ajustados à mão: o aterro de SP-01 acunha mais cedo e o
+    // topo do solo residual entre SP-01 e SP-04 desce 0,80 m no meio do vão
+    { id: 'c_demo_a', nome: "A–A'", p1: [610000, 7795030], p2: [610150, 7795240], lado: 1, faixa: 25, incluir: 'ambos', modo: 'suave',
+      ajustes: { 'f_demo_sp01>f_demo_sp04|A|0|ARGS|ATR': 0.3, 'f_demo_sp01>f_demo_sp04|V|1:ARGA|COL|2:SAG|RES': 0.8 } },
     { id: 'c_demo_b', nome: "B–B'", p1: [610000, 7795100], p2: [610150, 7795100], lado: 1, faixa: 15, incluir: 'ambos', modo: 'suave' },
-    { id: 'c_demo_c', nome: "C–C'", p1: [610075, 7795000], p2: [610075, 7795255], lado: 1, faixa: 26, incluir: 'ambos', modo: 'suave' },
+    // C–C' fica no modo interpolado (contatos em linha reta), para comparar com os outros
+    { id: 'c_demo_c', nome: "C–C'", p1: [610075, 7795000], p2: [610075, 7795255], lado: 1, faixa: 26, incluir: 'ambos', modo: 'interpolado' },
   ];
   return p;
 }
@@ -136,17 +157,33 @@ export function topografiaDemo() {
 /** Implantação do exemplo. */
 export function implantacaoDemo() {
   const fundacoes = [];
-  // torre: 12 estacas hélice contínua Ø 60 cm, 15 m, topo 1 m abaixo do piso do subsolo
-  [610052, 610067, 610083, 610098].forEach((x, i) => [7795085, 7795100, 7795115].forEach((y, j) => {
-    fundacoes.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.6, ref: 'projeto', nivel: 1, comp: 15 });
+  // torre: um pilar a cada ~8,3 × 8,0 m (42 pilares). Estacas hélice contínua Ø 50 cm na periferia
+  // (12 m) e Ø 60 cm no miolo (14 m), topo 0,80 m abaixo do piso do subsolo; os dois pilares do
+  // núcleo (elevadores e escada) vão em tubulão, com a ponta numa cota fixa
+  const xs = [610050, 610058.33, 610066.67, 610075, 610083.33, 610091.67, 610100];
+  const ys = [7795080, 7795088, 7795096, 7795104, 7795112, 7795120];
+  let ne = 0, nn = 0;
+  ys.forEach((y, j) => xs.forEach((x, i) => {
+    const borda = i === 0 || j === 0 || i === xs.length - 1 || j === ys.length - 1;
+    if (j === 2 && (i === 3 || i === 4)) {
+      nn += 1;
+      fundacoes.push({ id: `fd_tn${nn}`, nome: `TN${nn}`, tipo: 'tubulao', x, y, d: 1.0, db: 2.2, ref: 'projeto', nivel: 0.8, cotaPonta: 880.5 });
+      return;
+    }
+    ne += 1;
+    fundacoes.push({ id: `fd_e${ne}`, nome: `E${ne}`, tipo: 'estaca', x, y, d: borda ? 0.5 : 0.6, ref: 'projeto', nivel: 0.8, comp: borda ? 12 : 14 });
   }));
-  // guarita no estacionamento: 4 sapatas 1,5 × 1,5 m com base a 1,5 m
+  // guarita no estacionamento: 4 sapatas 1,5 × 1,5 m com base a 1,5 m do platô
   [[610028, 7795024], [610040, 7795024], [610028, 7795034], [610040, 7795034]].forEach(([x, y], k) => {
     fundacoes.push({ id: `fd_s${k + 1}`, nome: `S${k + 1}`, tipo: 'sapata', x, y, B: 1.5, L: 1.5, h: 0.5, rot: 0, ref: 'projeto', nivel: 1.5 });
   });
-  // reservatório no platô de lazer: 2 tubulões Ø 1,0 m com base alargada de 2,0 m
+  // abrigo de gás fora dos platôs, girado com a divisa: sapatas com base a 1,0 m do terreno natural
+  [[610146, 7795062], [610150, 7795064]].forEach(([x, y], k) => {
+    fundacoes.push({ id: `fd_sg${k + 1}`, nome: `SG${k + 1}`, tipo: 'sapata', x, y, B: 1.0, L: 1.2, h: 0.4, rot: 25, ref: 'natural', nivel: 1.0 });
+  });
+  // reservatório no platô de lazer: 2 tubulões Ø 1,0 m com base alargada de 2,0 m, topo e ponta em cota absoluta
   [[610100, 7795195], [610112, 7795195]].forEach(([x, y], k) => {
-    fundacoes.push({ id: `fd_t${k + 1}`, nome: `T${k + 1}`, tipo: 'tubulao', x, y, d: 1, db: 2, ref: 'projeto', nivel: 0.5, comp: 7 });
+    fundacoes.push({ id: `fd_t${k + 1}`, nome: `T${k + 1}`, tipo: 'tubulao', x, y, d: 1, db: 2, ref: 'absoluta', nivel: 901.5, cotaPonta: 894.5 });
   });
   return {
     topografia: { pontos: topografiaDemo(), origem: 'levantamento-topografico.dxf (exemplo)' },
@@ -155,7 +192,7 @@ export function implantacaoDemo() {
       { id: 'pl_demo', nome: 'Platô do edifício', pontos: [[610030, 7795062], [610120, 7795062], [610120, 7795138], [610030, 7795138]], cota: 893, taludeCorte: 1, taludeAterro: 1.5 },
       { id: 'pl_lazer', nome: 'Lazer', pontos: [[610035, 7795176], [610125, 7795176], [610125, 7795212], [610035, 7795212]], cota: 902, taludeCorte: 1, taludeAterro: 1.5 },
     ],
-    predio: { nome: 'Edifício', pontos: [[610045, 7795075], [610105, 7795075], [610105, 7795125], [610045, 7795125]], cotaTerreo: 893, andares: 10, peDireito: 3, altura: null, subsolos: 1, peDireitoSubsolo: 3 },
+    predio: { nome: 'Torre A', pontos: [[610045, 7795075], [610105, 7795075], [610105, 7795125], [610045, 7795125]], cotaTerreo: 893, andares: 12, peDireito: 3, altura: null, subsolos: 1, peDireitoSubsolo: 3 },
     fundacoes,
     etapas: { terreno: true, sondagens: true, terraplenagem: true, fundacoes: true, predio: true },
   };

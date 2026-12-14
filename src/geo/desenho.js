@@ -318,6 +318,8 @@ function desenharImplantacao(add, I, { X, Y, mm, c0, c1 }) {
     const txt = `${p.nome} · térreo ${fmt(p.terreo)}`;
     if (xb - xa > largura(txt, 2.4) * mm + 2 * mm) add({ t: 'texto', x: xa + 1.5 * mm, y: yT - 1.5 * mm, txt, h: 2.4, al: 'l', vb: 'base', cor: CORES.predio, fundo: '#ffffff', camada: 'PREDIO', clip: true });
   });
+  // nomes das fundações só onde cabem (no corte, as de uma malha densa se sobrepõem)
+  const ocupados = [];
   (I.fundacoes || []).forEach((f) => {
     const x = X(f.d), w = Math.max(0.6 * mm, Math.abs(X(f.larg) - X(0))) / 2, yT = Y(f.topo), yB = Y(f.base);
     let pts;
@@ -326,7 +328,10 @@ function desenharImplantacao(add, I, { X, Y, mm, c0, c1 }) {
       pts = [[x - w, yT], [x + w, yT], [x + w, yB - hb], [x + wb, yB - hb * 0.25], [x + wb, yB], [x - wb, yB], [x - wb, yB - hb * 0.25], [x - w, yB - hb]];
     } else pts = [[x - w, yT], [x + w, yT], [x + w, yB], [x - w, yB]];
     add({ t: 'poli', pts, fill: CORES.fundacao, stroke: CORES.tinta, lw: 0.18, camada: 'FUNDACOES', clip: true });
-    add({ t: 'texto', x, y: yT - 1.2 * mm, txt: f.nome, h: 2.2, al: 'c', vb: 'base', cor: CORES.tinta, camada: 'FUNDACOES', clip: true });
+    const meia = (largura(f.nome, 2.2) * mm) / 2 + 0.6 * mm, yTxt = yT - 1.2 * mm;
+    if (ocupados.some(([xa, xb, yy]) => x + meia > xa && x - meia < xb && Math.abs(yy - yTxt) < 2.6 * mm)) return;
+    ocupados.push([x - meia, x + meia, yTxt]);
+    add({ t: 'texto', x, y: yTxt, txt: f.nome, h: 2.2, al: 'c', vb: 'base', cor: CORES.tinta, camada: 'FUNDACOES', clip: true });
   });
 }
 

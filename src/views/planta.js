@@ -357,18 +357,20 @@ export function criarPlanta(app) {
     impl.plataformas.forEach((p) => {
       ctx.save(); poligonoTela(ctx, p.pontos);
       ctx.fillStyle = 'rgba(217,112,0,0.10)'; ctx.fill(); ctx.strokeStyle = '#D97000'; ctx.lineWidth = 1.6; ctx.stroke();
-      const cx = p.pontos.reduce((s, q) => s + q[0], 0) / p.pontos.length, cy = p.pontos.reduce((s, q) => s + q[1], 0) / p.pontos.length, [sx, sy] = toS(cx, cy);
-      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      halo(ctx, `${p.nome} · ${p.cota.toFixed(2).replace('.', ',')}`, sx, sy - 14, '#8A4700');
+      // rótulo logo acima do canto superior esquerdo (não cobre furos nem o prédio)
+      const tela = p.pontos.map((q) => toS(...q)), sx = Math.min(...tela.map((q) => q[0])), sy = Math.min(...tela.map((q) => q[1]));
+      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      halo(ctx, `${p.nome} · ${p.cota.toFixed(2).replace('.', ',')}`, sx + 2, sy - 3, '#8A4700');
       ctx.restore();
     });
     if (impl.predio) {
       const p = impl.predio;
       ctx.save(); poligonoTela(ctx, p.pontos);
       ctx.fillStyle = 'rgba(70,70,70,0.10)'; ctx.fill(); ctx.setLineDash([6, 3]); ctx.strokeStyle = '#444'; ctx.lineWidth = 1.6; ctx.stroke();
-      const [sx, sy] = toS(...p.pontos.reduce((a, q) => [a[0] + q[0] / p.pontos.length, a[1] + q[1] / p.pontos.length], [0, 0]));
-      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      halo(ctx, `${p.nome} · térreo ${p.cotaTerreo.toFixed(2).replace('.', ',')}${p.subsolos ? ` · ${p.subsolos} subsolo(s)` : ''}`, sx, sy + 14, '#333');
+      // rótulo logo acima da borda de cima do prédio
+      const tela = p.pontos.map((q) => toS(...q)), sx = (Math.min(...tela.map((q) => q[0])) + Math.max(...tela.map((q) => q[0]))) / 2, sy = Math.min(...tela.map((q) => q[1]));
+      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      halo(ctx, `${p.nome} · térreo ${p.cotaTerreo.toFixed(2).replace('.', ',')}${p.subsolos ? ` · ${p.subsolos} subsolo(s)` : ''}`, sx, sy - 3, '#333');
       ctx.restore();
     }
     const k = Math.abs(toS(1, 0)[0] - toS(0, 0)[0]); // px por metro

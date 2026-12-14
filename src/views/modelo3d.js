@@ -216,15 +216,17 @@ export function criarModelo3D(app) {
         if (dentro(b) || dentro(c) || dentro(d)) idx.push(b, c, d);
       }
       if (!idx.length) return;
-      const plano = new Float32Array(N1 * (ny + 1)).fill(nv.cota);
+      const grade = new Float32Array(N1 * (ny + 1)).fill(nv.cota);
       const mat = new THREE.MeshStandardMaterial({ color: nv.cor, transparent: true, opacity: nv.opac, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: clip('m') });
-      raiz.add(malha(posGrade(plano), idx, mat, { nivel: nv.nome }));
+      raiz.add(malha(posGrade(grade), idx, mat, { nivel: nv.nome }));
       // linha nas paredes, só onde o nível corta o solo
       let trecho = [];
       const fecha = () => { if (trecho.length > 1) raiz.add(linha(trecho, nv.cor, 'm', 1)); trecho = []; };
       borda.forEach(([i, j]) => { if (dentro(k(i, j))) trecho.push(P(xs[i], ys[j], nv.cota)); else fecha(); });
       fecha();
-      const q0 = borda.find(([i, j]) => dentro(k(i, j)));
+      // rótulo num ponto da borda que fica à mostra (com o bloco cortado, do lado que sobra)
+      const aMostra = ([i, j]) => !cortando() || plano.distanceToPoint(P(xs[i], ys[j], nv.cota)) >= 0;
+      const q0 = borda.find((q) => dentro(k(...q)) && aMostra(q)) || borda.find(([i, j]) => dentro(k(i, j)));
       if (q0) rotulo(texto(nv.rotulo, { tamanho: 0.75, cor: nv.corTexto }), xs[q0[0]], ys[q0[1]], nv.cota, 0.6);
     });
   }

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "projeto": {
-    "nome": "Encosta de gnaisse (exemplo)",
+    "nome": "Residencial Encosta – Torre A (exemplo)",
     "crs": "utm",
     "fusoUTM": "23S",
     "fundo": "mapa",
@@ -12,13 +12,45 @@
       "rotulos": true,
       "spt30": false
     },
-    "naProjeto": null,
-    "referencias": []
+    "naProjeto": 888,
+    "referencias": [
+      {
+        "nome": "Piso do subsolo",
+        "cota": 890
+      }
+    ],
+    "prancha": {
+      "formato": "A1",
+      "exagero": 1,
+      "cortes": null,
+      "titulo": "PERFIS GEOLÓGICO-GEOTÉCNICOS",
+      "cliente": "Construtora Horizonte (fictícia)",
+      "obra": "Residencial Encosta – Torre A",
+      "local": "Belo Horizonte – MG",
+      "responsavel": "Responsável técnico (exemplo)",
+      "registro": "CREA-MG 000000/D",
+      "codigo": "GEO-PE-001",
+      "folha": "01/01",
+      "revisoes": [
+        {
+          "rev": "00",
+          "data": "20/11/2026",
+          "descricao": "Emissão inicial",
+          "por": "GeoPerfil"
+        },
+        {
+          "rev": "01",
+          "data": "14/12/2026",
+          "descricao": "Inclusão da implantação (platôs, torre e fundações)",
+          "por": "GeoPerfil"
+        }
+      ]
+    }
   },
   "cores": {},
   "furos": [
     {
-      "id": "f_mxnds2v50zj8d",
+      "id": "f_demo_sp01",
       "nome": "SP-01",
       "x": 610010,
       "y": 7795030,
@@ -94,7 +126,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v61waje",
+      "id": "f_demo_sp02",
       "nome": "SP-02",
       "x": 610070,
       "y": 7795025,
@@ -174,7 +206,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v621fef",
+      "id": "f_demo_sp03",
       "nome": "SP-03",
       "x": 610130,
       "y": 7795035,
@@ -249,7 +281,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v63aqay",
+      "id": "f_demo_sp04",
       "nome": "SP-04",
       "x": 610020,
       "y": 7795100,
@@ -330,7 +362,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v643r20",
+      "id": "f_demo_sm02",
       "nome": "SM-02",
       "x": 610075,
       "y": 7795095,
@@ -453,7 +485,7 @@
       "mista": true
     },
     {
-      "id": "f_mxnds2v65ody0",
+      "id": "f_demo_sp05",
       "nome": "SP-05",
       "x": 610135,
       "y": 7795105,
@@ -526,7 +558,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v66krsg",
+      "id": "f_demo_sp06",
       "nome": "SP-06",
       "x": 610010,
       "y": 7795165,
@@ -617,7 +649,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v670mx0",
+      "id": "f_demo_sm01",
       "nome": "SM-01",
       "x": 610080,
       "y": 7795175,
@@ -746,7 +778,7 @@
       "mista": true
     },
     {
-      "id": "f_mxnds2v684re0",
+      "id": "f_demo_sp07",
       "nome": "SP-07",
       "x": 610140,
       "y": 7795170,
@@ -814,7 +846,7 @@
       ]
     },
     {
-      "id": "f_mxnds2v69sgnt",
+      "id": "f_demo_sp08",
       "nome": "SP-08",
       "x": 610050,
       "y": 7795235,
@@ -898,7 +930,11 @@
       "lado": 1,
       "faixa": 25,
       "incluir": "ambos",
-      "modo": "suave"
+      "modo": "suave",
+      "ajustes": {
+        "f_demo_sp01>f_demo_sp04|A|0|ARGS|ATR": 0.3,
+        "f_demo_sp01>f_demo_sp04|V|1:ARGA|COL|2:SAG|RES": 0.8
+      }
     },
     {
       "id": "c_demo_b",
@@ -930,7 +966,7 @@
       "lado": 1,
       "faixa": 26,
       "incluir": "ambos",
-      "modo": "suave"
+      "modo": "interpolado"
     }
   ],
   "implantacao": {
@@ -12777,7 +12813,7 @@
       }
     ],
     "predio": {
-      "nome": "Edifício",
+      "nome": "Torre A",
       "pontos": [
         [
           610045,
@@ -12797,7 +12833,7 @@
         ]
       ],
       "cotaTerreo": 893,
-      "andares": 10,
+      "andares": 12,
       "peDireito": 3,
       "altura": null,
       "subsolos": 1,
@@ -12805,136 +12841,468 @@
     },
     "fundacoes": [
       {
-        "id": "fd_e00",
+        "id": "fd_e1",
         "nome": "E1",
         "tipo": "estaca",
-        "x": 610052,
-        "y": 7795085,
-        "d": 0.6,
+        "x": 610050,
+        "y": 7795080,
+        "d": 0.5,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 12
       },
       {
-        "id": "fd_e01",
+        "id": "fd_e2",
         "nome": "E2",
         "tipo": "estaca",
-        "x": 610052,
-        "y": 7795100,
-        "d": 0.6,
+        "x": 610058.33,
+        "y": 7795080,
+        "d": 0.5,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 12
       },
       {
-        "id": "fd_e02",
+        "id": "fd_e3",
         "nome": "E3",
         "tipo": "estaca",
-        "x": 610052,
-        "y": 7795115,
+        "x": 610066.67,
+        "y": 7795080,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e4",
+        "nome": "E4",
+        "tipo": "estaca",
+        "x": 610075,
+        "y": 7795080,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e5",
+        "nome": "E5",
+        "tipo": "estaca",
+        "x": 610083.33,
+        "y": 7795080,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e6",
+        "nome": "E6",
+        "tipo": "estaca",
+        "x": 610091.67,
+        "y": 7795080,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e7",
+        "nome": "E7",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795080,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e8",
+        "nome": "E8",
+        "tipo": "estaca",
+        "x": 610050,
+        "y": 7795088,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e9",
+        "nome": "E9",
+        "tipo": "estaca",
+        "x": 610058.33,
+        "y": 7795088,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e10",
-        "nome": "E4",
+        "nome": "E10",
         "tipo": "estaca",
-        "x": 610067,
-        "y": 7795085,
+        "x": 610066.67,
+        "y": 7795088,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e11",
-        "nome": "E5",
+        "nome": "E11",
         "tipo": "estaca",
-        "x": 610067,
-        "y": 7795100,
+        "x": 610075,
+        "y": 7795088,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e12",
-        "nome": "E6",
+        "nome": "E12",
         "tipo": "estaca",
-        "x": 610067,
-        "y": 7795115,
+        "x": 610083.33,
+        "y": 7795088,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e13",
+        "nome": "E13",
+        "tipo": "estaca",
+        "x": 610091.67,
+        "y": 7795088,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e14",
+        "nome": "E14",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795088,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e15",
+        "nome": "E15",
+        "tipo": "estaca",
+        "x": 610050,
+        "y": 7795096,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e16",
+        "nome": "E16",
+        "tipo": "estaca",
+        "x": 610058.33,
+        "y": 7795096,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e17",
+        "nome": "E17",
+        "tipo": "estaca",
+        "x": 610066.67,
+        "y": 7795096,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_tn1",
+        "nome": "TN1",
+        "tipo": "tubulao",
+        "x": 610075,
+        "y": 7795096,
+        "d": 1,
+        "db": 2.2,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "cotaPonta": 880.5
+      },
+      {
+        "id": "fd_tn2",
+        "nome": "TN2",
+        "tipo": "tubulao",
+        "x": 610083.33,
+        "y": 7795096,
+        "d": 1,
+        "db": 2.2,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "cotaPonta": 880.5
+      },
+      {
+        "id": "fd_e18",
+        "nome": "E18",
+        "tipo": "estaca",
+        "x": 610091.67,
+        "y": 7795096,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e19",
+        "nome": "E19",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795096,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
       },
       {
         "id": "fd_e20",
-        "nome": "E7",
+        "nome": "E20",
         "tipo": "estaca",
-        "x": 610083,
-        "y": 7795085,
-        "d": 0.6,
+        "x": 610050,
+        "y": 7795104,
+        "d": 0.5,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 12
       },
       {
         "id": "fd_e21",
-        "nome": "E8",
+        "nome": "E21",
         "tipo": "estaca",
-        "x": 610083,
-        "y": 7795100,
+        "x": 610058.33,
+        "y": 7795104,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e22",
-        "nome": "E9",
+        "nome": "E22",
         "tipo": "estaca",
-        "x": 610083,
-        "y": 7795115,
+        "x": 610066.67,
+        "y": 7795104,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e23",
+        "nome": "E23",
+        "tipo": "estaca",
+        "x": 610075,
+        "y": 7795104,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e24",
+        "nome": "E24",
+        "tipo": "estaca",
+        "x": 610083.33,
+        "y": 7795104,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e25",
+        "nome": "E25",
+        "tipo": "estaca",
+        "x": 610091.67,
+        "y": 7795104,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e26",
+        "nome": "E26",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795104,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e27",
+        "nome": "E27",
+        "tipo": "estaca",
+        "x": 610050,
+        "y": 7795112,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e28",
+        "nome": "E28",
+        "tipo": "estaca",
+        "x": 610058.33,
+        "y": 7795112,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e29",
+        "nome": "E29",
+        "tipo": "estaca",
+        "x": 610066.67,
+        "y": 7795112,
+        "d": 0.6,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e30",
-        "nome": "E10",
+        "nome": "E30",
         "tipo": "estaca",
-        "x": 610098,
-        "y": 7795085,
+        "x": 610075,
+        "y": 7795112,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e31",
-        "nome": "E11",
+        "nome": "E31",
         "tipo": "estaca",
-        "x": 610098,
-        "y": 7795100,
+        "x": 610083.33,
+        "y": 7795112,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
       },
       {
         "id": "fd_e32",
-        "nome": "E12",
+        "nome": "E32",
         "tipo": "estaca",
-        "x": 610098,
-        "y": 7795115,
+        "x": 610091.67,
+        "y": 7795112,
         "d": 0.6,
         "ref": "projeto",
-        "nivel": 1,
-        "comp": 15
+        "nivel": 0.8,
+        "comp": 14
+      },
+      {
+        "id": "fd_e33",
+        "nome": "E33",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795112,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e34",
+        "nome": "E34",
+        "tipo": "estaca",
+        "x": 610050,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e35",
+        "nome": "E35",
+        "tipo": "estaca",
+        "x": 610058.33,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e36",
+        "nome": "E36",
+        "tipo": "estaca",
+        "x": 610066.67,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e37",
+        "nome": "E37",
+        "tipo": "estaca",
+        "x": 610075,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e38",
+        "nome": "E38",
+        "tipo": "estaca",
+        "x": 610083.33,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e39",
+        "nome": "E39",
+        "tipo": "estaca",
+        "x": 610091.67,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
+      },
+      {
+        "id": "fd_e40",
+        "nome": "E40",
+        "tipo": "estaca",
+        "x": 610100,
+        "y": 7795120,
+        "d": 0.5,
+        "ref": "projeto",
+        "nivel": 0.8,
+        "comp": 12
       },
       {
         "id": "fd_s1",
@@ -12989,6 +13357,32 @@
         "nivel": 1.5
       },
       {
+        "id": "fd_sg1",
+        "nome": "SG1",
+        "tipo": "sapata",
+        "x": 610146,
+        "y": 7795062,
+        "B": 1,
+        "L": 1.2,
+        "h": 0.4,
+        "rot": 25,
+        "ref": "natural",
+        "nivel": 1
+      },
+      {
+        "id": "fd_sg2",
+        "nome": "SG2",
+        "tipo": "sapata",
+        "x": 610150,
+        "y": 7795064,
+        "B": 1,
+        "L": 1.2,
+        "h": 0.4,
+        "rot": 25,
+        "ref": "natural",
+        "nivel": 1
+      },
+      {
         "id": "fd_t1",
         "nome": "T1",
         "tipo": "tubulao",
@@ -12996,9 +13390,9 @@
         "y": 7795195,
         "d": 1,
         "db": 2,
-        "ref": "projeto",
-        "nivel": 0.5,
-        "comp": 7
+        "ref": "absoluta",
+        "nivel": 901.5,
+        "cotaPonta": 894.5
       },
       {
         "id": "fd_t2",
@@ -13008,9 +13402,9 @@
         "y": 7795195,
         "d": 1,
         "db": 2,
-        "ref": "projeto",
-        "nivel": 0.5,
-        "comp": 7
+        "ref": "absoluta",
+        "nivel": 901.5,
+        "cotaPonta": 894.5
       }
     ],
     "etapas": {
