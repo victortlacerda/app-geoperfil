@@ -31,6 +31,10 @@ Furos e cortes em coordenadas UTM SIRGAS 2000 (fusos 18 a 25 S e 18 a 22 N) ou l
 
 ![Planta do exemplo com os 10 furos, os cortes A–A', B–B' e C–C' (faixa do A–A' destacada), os platôs, o prédio e as fundações](docs/img/planta.jpg)
 
+No modo satélite, a mesma planta sobre a imagem aérea (Esri World Imagery):
+
+![Planta do exemplo no modo satélite, com os furos, os cortes, os platôs, o prédio e as fundações sobre a imagem aérea (dados de teste)](docs/img/planta-satelite.jpg)
+
 ## Boletim metro a metro
 
 A coluna do furo é desenhada enquanto você digita. O N-SPT pode ser lançado metro a metro ou por golpes a cada 15 cm, com penetração incompleta no formato `30/12`. O gráfico de N-SPT compara todos os furos, e o boletim de cada furo sai em PDF.
