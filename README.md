@@ -59,6 +59,24 @@ Um bloco geológico sólido montado a partir dos furos **e dos perfis 2D**. Ao l
 
 Também tem exagero vertical, raio-X para ver os furos por dentro e transparência e visibilidade por classificação. Há ainda régua de cotas, coordenadas e norte, e o NA de projeto e as linhas de referência (como o fundo de escavação) aparecem como planos dentro do bloco. Passando o mouse, aparecem a camada e a cota daquele ponto, e a vista pode ser salva em imagem.
 
+## Implantação: terraplenagem, prédio e fundações
+
+A aba **Implantação** leva o projeto para cima do terreno investigado:
+
+- **Terreno natural**: pelas cotas das bocas dos furos ou por topografia importada (CSV, XLSX ou DXF com pontos, curvas de nível em polilinha 3D e 3DFACE), triangulada.
+- **Terraplenagem**: platôs desenhados na planta ou lançados por coordenadas, cada um com cota e taludes de corte e de aterro (H por 1 V). O app calcula os volumes de corte, aterro e escavação do subsolo, o saldo e o material escavado por camada, e desenha o mapa de corte e aterro na planta. Os volumes conferem com o cálculo analítico (tronco de pirâmide com cantos arredondados) com diferença menor que 0,5%.
+- **Prédio**: polígono ou retângulo, cota do térreo, número de andares (ou altura total) e subsolos, que entram na escavação.
+- **Fundações**: estacas, sapatas e tubulões por tabela, por clique na planta ou pela ida e volta do CAD. O DXF de locação traz a planta em coordenadas reais e uma biblioteca de blocos com atributos (nome, referência, nível, comprimento ou cota da ponta); copiados para o lugar de cada fundação e importados de volta, viram a tabela. O nível pode ser cota absoluta ou profundidade a partir do terreno natural ou do terreno de projeto. Para cada fundação, o app mostra o topo, a base, o furo mais próximo e as camadas atravessadas.
+- **Etapas**: terreno natural, sondagens, terraplenagem, fundações e prédio ligam e desligam no 3D, no Perfil 2D e na prancha (botão **Etapas** nas barras do 3D e do Perfil).
+
+| Aba Implantação | Mapa de corte e aterro na planta |
+|---|---|
+| ![Aba Implantação com platô, prédio, volumes e fundações do exemplo](docs/img/implantacao.jpg) | ![Planta com o platô, o prédio, as estacas e o mapa de corte (vermelho) e aterro (verde)](docs/img/implantacao-planta.jpg) |
+
+| 3D com prédio, subsolo e estacas (raio-X) | Perfil 2D com terreno de projeto, corte e aterro |
+|---|---|
+| ![Modelo 3D com o prédio de 10 pavimentos e as estacas sob o subsolo](docs/img/implantacao-3d.jpg) | ![Perfil A–A' com o terreno de projeto, o corte e o aterro hachurados, o subsolo e as estacas](docs/img/implantacao-perfil.jpg) |
+
 ## Pronto para entregar
 
 ### Prancha de perfis (A0 a A3)
@@ -93,7 +111,7 @@ A importação reconhece os cabeçalhos `furo, x, y, lat, lon, cota, na, prof_to
 
 ## Desenvolvimento
 
-Feito em JavaScript com Vite, three.js, Leaflet, proj4 e jsPDF. As funções de cálculo (correlação de camadas, interpolação, escalas, DXF) são separadas da interface e cobertas por 113 testes automatizados (Vitest).
+Feito em JavaScript com Vite, three.js, Leaflet, proj4 e jsPDF. As funções de cálculo (correlação de camadas, interpolação, escalas, DXF) são separadas da interface e cobertas por 170 testes automatizados (Vitest).
 
 ```bash
 npm install
@@ -112,9 +130,10 @@ src/
   main.js          ligação entre estado, vistas e ações
   store.js         estado do projeto, desfazer/refazer, salvamento automático
   model/           catálogo de solos, modelo de dados e arquivo de projeto
-  geo/             corte, perfil 2D (correlação), modelo em bloco 3D, coordenadas
-  views/           planta, boletim, perfil 2D e modelo 3D
-  io/              CSV/XLSX, DXF, PDFs, GeoJSON/KML, hachuras, escalas
+  geo/             corte, perfil 2D (correlação), modelo em bloco 3D, coordenadas,
+                   implantação (superfície de projeto, volumes, fundações) e contexto comum
+  views/           planta, boletim, perfil 2D, modelo 3D e implantação
+  io/              CSV/XLSX, DXF (escrita e leitura), PDFs, GeoJSON/KML, hachuras, escalas
   styles/
 tests/             testes unitários
 ```
@@ -131,9 +150,18 @@ Tudo em metros. `x` = Leste e `y` = Norte (UTM SIRGAS 2000 no fuso `fusoUTM` qua
               "metros": [{ "m": 1, "codigo": "ARGS", "origem": "ATR", "desc": "Argila siltosa marrom", "spt": "3" },
                          { "m": 2, "spt": "4" },
                          { "m": 3, "codigo": "ARE", "golpes": ["5", "6", "7"] }] }],
-  "cortes": [{ "id": "…", "nome": "A–A'", "p1": [333020, 7393985], "p2": [333220, 7394005], "lado": 1, "faixa": 40 }]
+  "cortes": [{ "id": "…", "nome": "A–A'", "p1": [333020, 7393985], "p2": [333220, 7394005], "lado": 1, "faixa": 40 }],
+  "implantacao": {
+    "topografia": { "pontos": [[333030, 7393990, 841.8]], "origem": "levantamento.dxf" },
+    "plataformas": [{ "id": "…", "nome": "Platô 1", "pontos": [[333050, 7393990], [333110, 7393990], [333110, 7394040]], "cota": 840, "taludeCorte": 1, "taludeAterro": 1.5 }],
+    "predio": { "nome": "Edifício", "pontos": [[333060, 7394000], [333100, 7394000], [333100, 7394030]], "cotaTerreo": 840, "andares": 10, "peDireito": 3, "subsolos": 1, "peDireitoSubsolo": 3 },
+    "fundacoes": [{ "id": "…", "nome": "E1", "tipo": "estaca", "x": 333070, "y": 7394010, "d": 0.5, "ref": "projeto", "nivel": 1, "comp": 14 }],
+    "etapas": { "terreno": true, "sondagens": true, "terraplenagem": true, "fundacoes": true, "predio": true }
+  }
 }
 ```
+
+`ref` da fundação: `absoluta` (o nível é cota), `natural` ou `projeto` (o nível é profundidade a partir do terreno natural ou do de projeto). Sapata: `B`, `L`, `h` e o nível é o da base; estaca e tubulão (`d`, `db` da base alargada): o nível é o topo e a ponta sai de `comp` ou `cotaPonta`.
 
 </details>
 
@@ -147,5 +175,5 @@ Tudo em metros. `x` = Leste e `y` = Norte (UTM SIRGAS 2000 no fuso `fusoUTM` qua
 - [x] Fase 5 — Modelo 3D com three.js (bloco geológico interpolado, ligado ao Perfil 2D, corte no alinhamento do corte ativo)
 - [x] Fase 5b — Padrão de prancha (cores por horizonte, blocos, topo rochoso, sondagem mista, NA de projeto, DXF 2007 com blocos e atributos, prancha A0–A3)
 - [ ] Fase 6 — Classificação SUCS e integração com os apps de fundações
-- [ ] Fase 7 — Implantação: terraplenagem (platôs, taludes, topografia importada, volumes de corte e aterro), prédio no 3D (andares ou altura), fundações (estacas e sapatas por tabela ou por blocos posicionados no DXF, cota absoluta ou relativa ao terreno) e etapas que se ligam e desligam no 3D, no 2D e na prancha
+- [x] Fase 7 — Implantação: terraplenagem (platôs, taludes, topografia importada, volumes de corte e aterro), prédio no 3D (andares ou altura), fundações (estacas e sapatas por tabela ou por blocos posicionados no DXF, cota absoluta ou relativa ao terreno) e etapas que se ligam e desligam no 3D, no 2D e na prancha
 - [ ] Fase 8 — Celular: layout e gestos de toque, boletim metro a metro em campo, furo lançado pelo GPS, foto da caixa de testemunho, app instalável que funciona sem internet e compartilhamento de PDF/DXF pelo celular
