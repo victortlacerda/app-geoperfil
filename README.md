@@ -4,11 +4,11 @@
 
 Lance os furos na planta, preencha o boletim metro a metro e trace o corte. O GeoPerfil correlaciona as camadas entre os furos, desenha o perfil 2D com hachuras e monta o bloco geológico em 3D. Tudo sai pronto para o projeto: prancha A0 a A3 com vários cortes, planta-chave e carimbo, PDF do perfil em A3, boletim individual em PDF e DXF para o CAD.
 
-**[▶ Abrir o GeoPerfil](https://victortlacerda.github.io/app-geoperfil/)**: grátis, sem cadastro e sem instalar nada. O projeto de exemplo já vem carregado: 10 furos numa encosta de gnaisse, duas sondagens mistas (SPT + rotativa) e matacões, com dois cortes prontos. O botão **Exemplo** abre de novo.
+**[▶ Abrir o GeoPerfil](https://victortlacerda.github.io/app-geoperfil/)**: grátis, sem cadastro e sem instalar nada. O projeto de exemplo já vem carregado: 10 furos numa encosta de gnaisse, duas sondagens mistas (SPT + rotativa) e matacões, com levantamento topográfico, três platôs, um prédio de 10 pavimentos com subsolo, 18 fundações e três cortes prontos. O botão **Exemplo** abre de novo.
 
 [![Testes e deploy](https://github.com/victortlacerda/app-geoperfil/actions/workflows/pages.yml/badge.svg)](https://github.com/victortlacerda/app-geoperfil/actions/workflows/pages.yml)
 
-![Modelo 3D do terreno aberto no corte A–A', com as camadas interpoladas entre os furos](docs/img/modelo-3d-corte.jpg)
+![Modelo 3D do exemplo aberto no corte A–A', com as camadas interpoladas entre os furos, o platô e o prédio](docs/img/modelo-3d-corte.jpg)
 
 ## Por que usar
 
@@ -29,25 +29,25 @@ Lance os furos na planta, preencha o boletim metro a metro e trace o corte. O Ge
 
 Furos e cortes em coordenadas UTM SIRGAS 2000 (fusos 18 a 25 S e 18 a 22 N) ou locais, sobre mapa OpenStreetMap, satélite ou sem mapa. A faixa do corte mostra quais furos entram no perfil, e a ferramenta de medir dá distâncias na hora.
 
-![Planta com os furos e o corte A–A', com a faixa de inclusão](docs/img/planta.jpg)
+![Planta do exemplo com os 10 furos, os cortes A–A', B–B' e C–C' (faixa do A–A' destacada), os platôs, o prédio e as fundações](docs/img/planta.jpg)
 
 ## Boletim metro a metro
 
 A coluna do furo é desenhada enquanto você digita. O N-SPT pode ser lançado metro a metro ou por golpes a cada 15 cm, com penetração incompleta no formato `30/12`. O gráfico de N-SPT compara todos os furos, e o boletim de cada furo sai em PDF.
 
-![Boletim do SP-01 com a coluna, a tabela metro a metro e o gráfico de N-SPT](docs/img/boletim.jpg)
+![Boletim da sondagem mista SM-01 com a coluna, a tabela metro a metro com REC e RQD e o gráfico de N-SPT](docs/img/boletim.jpg)
 
 ## Perfil 2D com contatos interpolados
 
 Camadas de mesma classificação são correlacionadas entre furos vizinhos e ligadas em linha reta. Se um dos furos não informou a origem (classificação secundária), a camada se liga mesmo assim, adota a origem do vizinho e o desenho avisa: tracejado laranja ao lado do furo, asterisco no rótulo e nota na legenda. Uma camada que só existe num furo acunha no meio do vão, e um trecho sem correlação vira transição lateral. Se a interpretação pedir, use **Ajustar contatos**: as alças ◆ movem para os lados as pontas das cunhas e as transições, e a alça ●, que aparece ao passar o mouse num contato, sobe ou desce esse contato entre os furos para mudar a espessura das camadas (nos furos vale o boletim); o ajuste fica salvo no corte e vai junto para o PDF e o DXF. O desenho pode ser **Interpolado** (contatos em linha reta), **Suave** (terreno, NA e contatos em curva, que passam pelos furos sem ultrapassar os valores deles) ou **Degrau** (troca de material no meio do vão), escolhido por corte.
 
-![Perfil 2D do corte A–A' com hachuras, régua de N-SPT, NA e legenda](docs/img/perfil-2d.jpg)
+![Perfil 2D do corte A–A' colorido por tipo de solo, com hachuras, régua de N-SPT, NA e legenda](docs/img/perfil-2d.jpg)
 
 ### Padrão de prancha
 
 As camadas podem ser coloridas pelo **tipo de solo** ou pela **origem do solo** (aterro, colúvio/tálus, solo residual, rocha alterada, rocha fraturada, rocha sã), como nas pranchas de projeto. Pedregulho e blocos aparecem como matacões em volta do furo, o topo rochoso ganha a marcação em vermelho e as sondagens mistas mostram o N-SPT de um lado e a recuperação (REC %) do outro. Na janela **Desenho…** entram o NA de projeto, as linhas de referência (fundo de escavação, cota de assentamento) e o N-SPT em golpes/30 cm. A tela, o PDF, o DXF e o 3D saem do mesmo desenho.
 
-![Perfil 2D colorido por horizonte, com blocos, topo rochoso, sondagens mistas, NA de projeto e fundo de escavação (dados de teste)](docs/img/perfil-horizonte.jpg)
+![Perfil 2D do corte A–A' colorido pela origem do solo, com matacão, topo rochoso, sondagens mistas com REC % e a implantação (dados de teste)](docs/img/perfil-horizonte.jpg)
 
 ## Modelo 3D do terreno
 
@@ -55,7 +55,7 @@ Um bloco geológico sólido montado a partir dos furos **e dos perfis 2D**. Ao l
 
 | Bloco inteiro | Face do corte A–A' |
 |---|---|
-| ![Bloco geológico inteiro com grama no topo e camadas nas paredes](docs/img/modelo-3d-bloco.jpg) | ![Face do corte com os furos SP-01, SP-02 e SP-03 e o N-SPT](docs/img/modelo-3d-face.jpg) |
+| ![Bloco geológico inteiro sobre a topografia, com grama no topo, o prédio e as camadas nas paredes](docs/img/modelo-3d-bloco.jpg) | ![Face do corte A–A' com os furos SP-01, SP-04, SM-02 e SM-01](docs/img/modelo-3d-face.jpg) |
 
 Também tem exagero vertical, raio-X para ver os furos por dentro e transparência e visibilidade por classificação. Há ainda régua de cotas, coordenadas e norte, e o NA de projeto e as linhas de referência (como o fundo de escavação) aparecem como planos dentro do bloco. Passando o mouse, aparecem a camada e a cota daquele ponto, e a vista pode ser salva em imagem.
 
@@ -71,25 +71,39 @@ A aba **Implantação** leva o projeto para cima do terreno investigado:
 
 | Aba Implantação | Mapa de corte e aterro na planta |
 |---|---|
-| ![Aba Implantação com platô, prédio, volumes e fundações do exemplo](docs/img/implantacao.jpg) | ![Planta com o platô, o prédio, as estacas e o mapa de corte (vermelho) e aterro (verde)](docs/img/implantacao-planta.jpg) |
+| ![Aba Implantação do exemplo: topografia, três platôs, prédio, volumes por material e fundações](docs/img/implantacao.jpg) | ![Planta com os três platôs, o prédio, as fundações e o mapa de corte (vermelho) e aterro (verde)](docs/img/implantacao-planta.jpg) |
 
-| 3D com prédio, subsolo e estacas (raio-X) | Perfil 2D com terreno de projeto, corte e aterro |
+| 3D aberto no corte C–C' | Perfil C–C' pelos três platôs |
 |---|---|
-| ![Modelo 3D com o prédio de 10 pavimentos e as estacas sob o subsolo](docs/img/implantacao-3d.jpg) | ![Perfil A–A' com o terreno de projeto, o corte e o aterro hachurados, o subsolo e as estacas](docs/img/implantacao-perfil.jpg) |
+| ![Modelo 3D aberto no corte C–C', com os degraus de terraplenagem, o prédio de 10 pavimentos e os furos](docs/img/implantacao-3d.jpg) | ![Perfil C–C' com o estacionamento, o platô do edifício e o de lazer, corte e aterro hachurados, subsolo, estacas e tubulão](docs/img/implantacao-perfil.jpg) |
+
+### Exemplo de implantação
+
+O projeto **Exemplo** traz uma implantação completa sobre a encosta:
+
+- **Topografia**: levantamento com 2.352 pontos cotados (malha de 5 m) que passa exatamente pelas bocas dos furos, com um talvegue raso a leste.
+- **Três platôs em degraus**, com taludes de corte 1 H : 1 V e de aterro 1,5 H : 1 V: estacionamento na cota 887,50, platô do edifício na 893,00 e área de lazer na 902,00.
+- **Prédio** de 10 pavimentos com térreo na cota 893,00 e 1 subsolo.
+- **18 fundações**: 12 estacas hélice contínua Ø 60 cm × 15 m sob a torre, 4 sapatas de 1,5 × 1,5 m na guarita e 2 tubulões Ø 1,0 m com base de 2,0 m sob o reservatório.
+- **Corte C–C'**, no sentido da encosta, atravessando os três platôs.
+
+Para testar a importação e a ida e volta pelo CAD, os mesmos dados estão em [`docs/exemplos`](docs/exemplos): [`topografia-pontos.csv`](docs/exemplos/topografia-pontos.csv) (x; y; z), [`levantamento-topografico.dxf`](docs/exemplos/levantamento-topografico.dxf) (curvas de nível de 1 m, mestras a cada 5 m), [`locacao-fundacoes.dxf`](docs/exemplos/locacao-fundacoes.dxf) (planta de locação com os blocos das fundações e a biblioteca) e [`encosta-de-gnaisse.geoperfil.json`](docs/exemplos/encosta-de-gnaisse.geoperfil.json) (o projeto inteiro, para o botão **Abrir**). Eles são gerados a partir do exemplo do app por `node scripts/exemplos-implantacao.mjs`.
+
+![Curvas de nível do levantamento-topografico.dxf com a planta de locação por cima: platôs, prédio, estacas, sapatas, tubulões, cortes e a biblioteca de blocos](docs/img/implantacao-dxf.jpg)
 
 ## Pronto para entregar
 
 ### Prancha de perfis (A0 a A3)
 
-O botão **Prancha** monta a folha com os cortes escolhidos, todos na mesma escala (a maior que couber no formato), com planta-chave, legenda, notas e carimbo com tabela de revisões. Os dados do carimbo ficam salvos no projeto. Sai em PDF e em DXF.
+O botão **Prancha** monta a folha com os cortes escolhidos, todos na mesma escala (a maior que couber no formato), com planta-chave, legenda, notas e carimbo com tabela de revisões. A implantação entra nos perfis e na planta-chave, recortada no quadro de cada perfil. Os dados do carimbo ficam salvos no projeto. Sai em PDF e em DXF.
 
-![Prancha A1 com quatro perfis, planta-chave, notas, legenda e carimbo (dados de teste)](docs/img/prancha-a1.jpg)
+![Prancha A2 com os perfis A–A', B–B' e C–C', planta-chave, notas, legenda e carimbo (dados de teste)](docs/img/prancha-a2.jpg)
 
 ### Perfil, boletim e DXF
 
 | PDF do perfil em A3 | Boletim de sondagem em PDF |
 |---|---|
-| ![PDF do perfil em A3 com escalas, legenda e carimbo](docs/img/pdf-perfil-a3.jpg) | ![Boletim de sondagem SP-01 em PDF](docs/img/pdf-boletim.jpg) |
+| ![PDF do perfil A–A' em A3 com a implantação, escalas, legenda e carimbo](docs/img/pdf-perfil-a3.jpg) | ![Boletim da sondagem SM-01 em PDF](docs/img/pdf-boletim.jpg) |
 
 **PDF do perfil em A3**: escalas horizontal e vertical padronizadas, exagero vertical, escala gráfica, legenda e carimbo.
 
@@ -97,7 +111,7 @@ O botão **Prancha** monta a folha com os cortes escolhidos, todos na mesma esca
 
 **DXF para o CAD** (AutoCAD 2007): perfil no mesmo layout e nas mesmas escalas do PDF, uma layer por material com hatch sólido, contatos em polilinha, cada furo como bloco com atributos (nome, N-SPT e REC de cada metro), textos em ROMANS com acentos e a planta de locação.
 
-![Perfil em DXF aberto num visualizador de CAD](docs/img/dxf-perfil.jpg)
+![Perfil A–A' em DXF aberto num visualizador de CAD](docs/img/dxf-perfil.jpg)
 
 ## Formatos
 
@@ -111,7 +125,7 @@ A importação reconhece os cabeçalhos `furo, x, y, lat, lon, cota, na, prof_to
 
 ## Desenvolvimento
 
-Feito em JavaScript com Vite, three.js, Leaflet, proj4 e jsPDF. As funções de cálculo (correlação de camadas, interpolação, escalas, DXF) são separadas da interface e cobertas por 170 testes automatizados (Vitest).
+Feito em JavaScript com Vite, three.js, Leaflet, proj4 e jsPDF. As funções de cálculo (correlação de camadas, interpolação, escalas, DXF) são separadas da interface e cobertas por 174 testes automatizados (Vitest).
 
 ```bash
 npm install
@@ -136,6 +150,8 @@ src/
   io/              CSV/XLSX, DXF (escrita e leitura), PDFs, GeoJSON/KML, hachuras, escalas
   styles/
 tests/             testes unitários
+scripts/           gera os arquivos de exemplo da implantação (docs/exemplos)
+docs/              prints do README e arquivos de exemplo
 ```
 
 Tudo em metros. `x` = Leste e `y` = Norte (UTM SIRGAS 2000 no fuso `fusoUTM` quando `crs` = `utm`, coordenadas locais quando `crs` = `local`). `metros` guarda só o que foi digitado, e o metro *m* vai de *m − 1* a *m*. Classificação vazia repete a de cima, e as camadas são calculadas a partir disso.

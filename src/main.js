@@ -456,7 +456,7 @@ const acoes = {
     store.substituir(novoProjeto()); ui.corteId = null; planta.ajustar();
   },
   exemplo() {
-    if (!confirm('Abrir o projeto de exemplo (10 furos, 2 sondagens mistas)? O projeto atual é substituído (Ctrl+Z desfaz).')) return;
+    if (!confirm('Abrir o projeto de exemplo (10 furos, 2 sondagens mistas, topografia, platôs, prédio e fundações)? O projeto atual é substituído (Ctrl+Z desfaz).')) return;
     store.substituir(projetoDemo()); ui.corteId = store.doc.cortes[0]?.id || null; planta.ajustar();
   },
   abrir() { $('fileOpen').click(); },

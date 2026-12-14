@@ -70,27 +70,93 @@ export function projetoDemo() {
   p.projeto.fusoUTM = '23S';
   aplicarImportacao(p, registrosDemo());
   p.projeto.estilo = { ...(p.projeto.estilo || {}), cor: 'horizonte' };
-  // implantação: platô na meia encosta, prédio de 10 pavimentos com 1 subsolo,
-  // estacas sob o prédio, sapatas na guarita e um tubulão no canto
-  const estacas = [];
-  [610055, 610075, 610095].forEach((x, i) => [7795085, 7795100, 7795115].forEach((y, j) => {
-    estacas.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.5, ref: 'projeto', nivel: 1, comp: 14 });
-  }));
-  p.implantacao = {
-    topografia: { pontos: [], origem: '' },
-    plataformas: [{ id: 'pl_demo', nome: 'Platô 1', pontos: [[610030, 7795060], [610120, 7795060], [610120, 7795135], [610030, 7795135]], cota: 893, taludeCorte: 1, taludeAterro: 1.5 }],
-    predio: { nome: 'Edifício', pontos: [[610045, 7795075], [610105, 7795075], [610105, 7795125], [610045, 7795125]], cotaTerreo: 893, andares: 10, peDireito: 3, altura: null, subsolos: 1, peDireitoSubsolo: 3 },
-    fundacoes: [
-      ...estacas,
-      { id: 'fd_s1', nome: 'S1', tipo: 'sapata', x: 610036, y: 7795066, B: 2, L: 2, h: 0.6, rot: 0, ref: 'projeto', nivel: 1.5 },
-      { id: 'fd_s2', nome: 'S2', tipo: 'sapata', x: 610036, y: 7795072, B: 2, L: 2, h: 0.6, rot: 0, ref: 'projeto', nivel: 1.5 },
-      { id: 'fd_t1', nome: 'T1', tipo: 'tubulao', x: 610113, y: 7795128, d: 1, db: 2, ref: 'projeto', nivel: 1, comp: 9 },
-    ],
-    etapas: { terreno: true, sondagens: true, terraplenagem: true, fundacoes: true, predio: true },
-  };
+  // implantação: levantamento topográfico da encosta, três platôs em degraus
+  // (estacionamento, edifício e lazer), prédio de 10 pavimentos com 1 subsolo,
+  // estacas sob a torre, sapatas na guarita e tubulões sob o reservatório
+  p.implantacao = implantacaoDemo();
   p.cortes = [
     { id: 'c_demo_a', nome: "A–A'", p1: [610000, 7795030], p2: [610150, 7795240], lado: 1, faixa: 25, incluir: 'ambos', modo: 'suave' },
     { id: 'c_demo_b', nome: "B–B'", p1: [610000, 7795100], p2: [610150, 7795100], lado: 1, faixa: 15, incluir: 'ambos', modo: 'suave' },
+    { id: 'c_demo_c', nome: "C–C'", p1: [610075, 7795000], p2: [610075, 7795255], lado: 1, faixa: 26, incluir: 'ambos', modo: 'suave' },
   ];
   return p;
+}
+
+// ── implantação do exemplo ──
+
+const TOPO = { x0: 609975, x1: 610180, y0: 7794985, y1: 7795260, passo: 5 };
+
+/**
+ * Terreno natural do exemplo (dados inventados): plano ajustado às bocas dos
+ * furos, corrigido para passar exatamente por elas, com um talvegue raso na
+ * borda leste. Função z(x, y) em metros.
+ */
+export function terrenoDemo() {
+  const bocas = Object.values(FUROS).map(([x, y, z]) => [x, y, z]);
+  // plano z = a + b·(x − xm) + c·(y − ym) por mínimos quadrados
+  const N = bocas.length, xm = bocas.reduce((s, b) => s + b[0], 0) / N, ym = bocas.reduce((s, b) => s + b[1], 0) / N;
+  let sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, sz = 0;
+  bocas.forEach(([x, y, z]) => { const u = x - xm, v = y - ym; sxx += u * u; syy += v * v; sxy += u * v; sxz += u * z; syz += v * z; sz += z; });
+  const det = sxx * syy - sxy * sxy, b = (sxz * syy - syz * sxy) / det, c = (syz * sxx - sxz * sxy) / det, a = sz / N;
+  // forma geral: plano, talvegue raso a leste e ondulação suave
+  const base = (x, y) => a + b * (x - xm) + c * (y - ym)
+    - 2.4 * Math.exp(-(((x - 610168) / 16) ** 2))
+    + 0.45 * Math.sin((x - TOPO.x0) / 23) * Math.cos((y - TOPO.y0) / 31);
+  // correção suave (RBF gaussiana) para passar exatamente pelas bocas
+  const L2 = 70 ** 2, g = (dx, dy) => Math.exp(-(dx * dx + dy * dy) / L2);
+  const A = bocas.map(([xi, yi]) => bocas.map(([xj, yj]) => g(xi - xj, yi - yj)));
+  const r = bocas.map(([x, y, z]) => z - base(x, y));
+  const w = resolver(A, r);
+  return (x, y) => bocas.reduce((s, [bx, by], k) => s + w[k] * g(x - bx, y - by), base(x, y));
+}
+
+/** Sistema linear pequeno (eliminação de Gauss com pivô). */
+function resolver(A, b) {
+  const n = b.length, M = A.map((l, i) => [...l, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+    [M[i], M[p]] = [M[p], M[i]];
+    for (let k = i + 1; k < n; k++) { const f = M[k][i] / M[i][i]; for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; }
+  return x;
+}
+
+/** Pontos cotados do levantamento do exemplo: malha de 5 m, [[x, y, z]]. */
+export function topografiaDemo() {
+  const z = terrenoDemo(), pts = [];
+  for (let y = TOPO.y0; y <= TOPO.y1 + 1e-9; y += TOPO.passo) {
+    for (let x = TOPO.x0; x <= TOPO.x1 + 1e-9; x += TOPO.passo) pts.push([x, y, +z(x, y).toFixed(2)]);
+  }
+  return pts;
+}
+
+/** Implantação do exemplo. */
+export function implantacaoDemo() {
+  const fundacoes = [];
+  // torre: 12 estacas hélice contínua Ø 60 cm, 15 m, topo 1 m abaixo do piso do subsolo
+  [610052, 610067, 610083, 610098].forEach((x, i) => [7795085, 7795100, 7795115].forEach((y, j) => {
+    fundacoes.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.6, ref: 'projeto', nivel: 1, comp: 15 });
+  }));
+  // guarita no estacionamento: 4 sapatas 1,5 × 1,5 m com base a 1,5 m
+  [[610028, 7795024], [610040, 7795024], [610028, 7795034], [610040, 7795034]].forEach(([x, y], k) => {
+    fundacoes.push({ id: `fd_s${k + 1}`, nome: `S${k + 1}`, tipo: 'sapata', x, y, B: 1.5, L: 1.5, h: 0.5, rot: 0, ref: 'projeto', nivel: 1.5 });
+  });
+  // reservatório no platô de lazer: 2 tubulões Ø 1,0 m com base alargada de 2,0 m
+  [[610100, 7795195], [610112, 7795195]].forEach(([x, y], k) => {
+    fundacoes.push({ id: `fd_t${k + 1}`, nome: `T${k + 1}`, tipo: 'tubulao', x, y, d: 1, db: 2, ref: 'projeto', nivel: 0.5, comp: 7 });
+  });
+  return {
+    topografia: { pontos: topografiaDemo(), origem: 'levantamento-topografico.dxf (exemplo)' },
+    plataformas: [
+      { id: 'pl_est', nome: 'Estacionamento', pontos: [[610020, 7795016], [610125, 7795016], [610125, 7795048], [610020, 7795048]], cota: 887.5, taludeCorte: 1, taludeAterro: 1.5 },
+      { id: 'pl_demo', nome: 'Platô do edifício', pontos: [[610030, 7795062], [610120, 7795062], [610120, 7795138], [610030, 7795138]], cota: 893, taludeCorte: 1, taludeAterro: 1.5 },
+      { id: 'pl_lazer', nome: 'Lazer', pontos: [[610035, 7795176], [610125, 7795176], [610125, 7795212], [610035, 7795212]], cota: 902, taludeCorte: 1, taludeAterro: 1.5 },
+    ],
+    predio: { nome: 'Edifício', pontos: [[610045, 7795075], [610105, 7795075], [610105, 7795125], [610045, 7795125]], cotaTerreo: 893, andares: 10, peDireito: 3, altura: null, subsolos: 1, peDireitoSubsolo: 3 },
+    fundacoes,
+    etapas: { terreno: true, sondagens: true, terraplenagem: true, fundacoes: true, predio: true },
+  };
 }

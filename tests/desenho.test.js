@@ -77,3 +77,24 @@ describe('desenharPerfil', () => {
     expect(leg.some((e) => /Sem origem no boletim \(SP-06\)/.test(e.texto))).toBe(true);
   });
 });
+
+describe('recorte da implantação no quadro do perfil', async () => {
+  const { recortarNo } = await import('../src/geo/desenho.js');
+  const saida = [];
+  const add = recortarNo((it) => saida.push(it), [0, 0, 10, 10]);
+  it('linha que sai e volta vira dois trechos, só dentro do quadro', () => {
+    saida.length = 0;
+    add({ t: 'linha', pts: [[-5, 5], [5, 5], [15, 5], [15, 8], [5, 8]] });
+    expect(saida).toHaveLength(2);
+    expect(saida[0].pts).toEqual([[0, 5], [5, 5], [10, 5]]);
+    expect(saida[1].pts).toEqual([[10, 8], [5, 8]]);
+  });
+  it('polígono cortado na borda e texto de fora descartado', () => {
+    saida.length = 0;
+    add({ t: 'poli', pts: [[8, 2], [14, 2], [14, 4], [8, 4]] });
+    add({ t: 'poli', pts: [[20, 2], [24, 2], [24, 4]] });
+    add({ t: 'texto', x: 12, y: 3, txt: 'T1' });
+    expect(saida).toHaveLength(1);
+    expect(Math.max(...saida[0].pts.map((q) => q[0]))).toBe(10);
+  });
+});

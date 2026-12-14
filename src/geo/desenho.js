@@ -161,7 +161,9 @@ export function desenharPerfil(P) {
   add({ t: 'linha', pts: tela(geo.terreno), cor: CORES.tinta, lw: 0.5, camada: 'TERRENO', clip: true });
 
   // implantação: terreno de projeto, corte/aterro hachurados, prédio e fundações
-  if (P.implantacao) desenharImplantacao(add, P.implantacao, { X, Y, mm, c0, c1 });
+  // a implantação vem calculada além dos furos (taludes e platôs vizinhos): recortada no quadro do perfil,
+  // para o PDF, o DXF e a prancha (que não recortam) ficarem iguais à tela
+  if (P.implantacao) desenharImplantacao(recortarNo(add, [Math.min(fx0, fx1), Math.min(fy0, fy1), Math.max(fx0, fx1), Math.max(fy0, fy1)]), P.implantacao, { X, Y, mm, c0, c1 });
 
   // NA medido (interpolado entre os furos) e NA de projeto
   if (mostrar.na && geo.na.length > 1) add({ t: 'linha', pts: tela(geo.na), cor: CORES.na, lw: 0.3, dash: [2, 1], camada: 'NA', clip: true });
@@ -222,6 +224,65 @@ export function desenharPerfil(P) {
     add({ t: 'texto', x: fx1 + ex, y: fy0 - 3 * mm, txt: n2 || "A'", h: 4, al: 'c', vb: 'base', cor: CORES.azul, bold: true, camada: 'CORTE' });
   }
   return fechar(itens, P);
+}
+
+/**
+ * Envolve `add` para recortar a geometria no retângulo [x0, y0, x1, y1]:
+ * polígonos por Sutherland–Hodgman, linhas em trechos (Liang–Barsky) e textos
+ * só se a âncora estiver dentro.
+ */
+export function recortarNo(add, [x0, y0, x1, y1]) {
+  const dentro = ([x, y]) => x >= x0 - 1e-9 && x <= x1 + 1e-9 && y >= y0 - 1e-9 && y <= y1 + 1e-9;
+  const poligono = (pts) => {
+    let out = pts;
+    const lados = [[(q) => q[0] >= x0, (a, b) => { const t = (x0 - a[0]) / (b[0] - a[0]); return [x0, a[1] + t * (b[1] - a[1])]; }],
+      [(q) => q[0] <= x1, (a, b) => { const t = (x1 - a[0]) / (b[0] - a[0]); return [x1, a[1] + t * (b[1] - a[1])]; }],
+      [(q) => q[1] >= y0, (a, b) => { const t = (y0 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y0]; }],
+      [(q) => q[1] <= y1, (a, b) => { const t = (y1 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y1]; }]];
+    for (const [ok, cruza] of lados) {
+      const ent = out; out = [];
+      ent.forEach((b, i) => {
+        const a = ent[(i + ent.length - 1) % ent.length];
+        if (ok(b)) { if (!ok(a)) out.push(cruza(a, b)); out.push(b); } else if (ok(a)) out.push(cruza(a, b));
+      });
+      if (!out.length) break;
+    }
+    return out;
+  };
+  const segmento = ([ax, ay], [bx, by]) => {
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+      if (Math.abs(p) < 1e-12) { if (q < 0) return null; continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+    }
+    return [[ax + t0 * dx, ay + t0 * dy], [ax + t1 * dx, ay + t1 * dy]];
+  };
+  return (it) => {
+    if (it.t === 'texto') return dentro([it.x, it.y]) ? add(it) : null;
+    if (it.t === 'poli') {
+      if (it.pts.every(dentro)) return add(it);
+      const pts = poligono(it.pts);
+      return pts.length >= 3 ? add({ ...it, pts }) : null;
+    }
+    if (it.t === 'linha') {
+      if (it.pts.every(dentro)) return add(it);
+      let trecho = [];
+      const fecha = () => { if (trecho.length > 1) add({ ...it, pts: trecho }); trecho = []; };
+      for (let k = 1; k < it.pts.length; k++) {
+        const s = segmento(it.pts[k - 1], it.pts[k]);
+        if (!s) { fecha(); continue; }
+        const ult = trecho.at(-1);
+        if (ult && Math.hypot(ult[0] - s[0][0], ult[1] - s[0][1]) < 1e-9) trecho.push(s[1]);
+        else { fecha(); trecho = [s[0], s[1]]; }
+        if (!dentro(it.pts[k])) fecha();
+      }
+      fecha();
+      return null;
+    }
+    return add(it);
+  };
 }
 
 /** Terreno de projeto, áreas de corte e aterro (hachura vertical), prédio e fundações no corte. */

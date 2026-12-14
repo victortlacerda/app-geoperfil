@@ -15,6 +15,25 @@ describe('projeto de exemplo', () => {
     expect(p.furos.find((f) => f.nome === 'SM-02').parada).toBe('projeto');
   });
   it('cortes prontos com furos', () => {
-    expect(p.cortes.map((c) => perfilDoCorte(c, p.furos).length)).toEqual([4, 3]);
+    expect(p.cortes.map((c) => perfilDoCorte(c, p.furos).length)).toEqual([4, 3, 4]);
+  });
+});
+
+describe('implantação do exemplo', async () => {
+  const { contexto } = await import('../src/geo/contexto.js');
+  const { terrenoDemo } = await import('../src/model/demo.js');
+  const p = projetoDemo();
+  it('topografia passa pelas bocas dos furos', () => {
+    const z = terrenoDemo();
+    p.furos.forEach((f) => expect(z(f.x, f.y)).toBeCloseTo(f.cota, 6));
+    expect(p.implantacao.topografia.pontos.length).toBeGreaterThan(2000);
+  });
+  it('três platôs, prédio com subsolo e 18 fundações dos três tipos', () => {
+    const ctx = contexto(p);
+    expect(ctx.impl.plataformas.map((q) => q.cota)).toEqual([887.5, 893, 902]);
+    expect(ctx.impl.fundacoes.map((f) => f.tipo).filter((t, i, a) => a.indexOf(t) === i)).toEqual(['estaca', 'sapata', 'tubulao']);
+    const v = ctx.volumes();
+    expect(v.corte).toBeGreaterThan(v.aterro);
+    expect(v.subsolo).toBeGreaterThan(0);
   });
 });
