@@ -14,6 +14,7 @@
   <button class="nav-tab" id="nav-camadas" data-action="view" data-arg="camadas">Boletim</button>
   <button class="nav-tab" id="nav-perfil" data-action="view" data-arg="perfil">Perfil 2D</button>
   <button class="nav-tab" id="nav-3d" data-action="view" data-arg="3d">Modelo 3D</button>
+  <button class="nav-tab" id="nav-implantacao" data-action="view" data-arg="implantacao">Implantação</button>
   <div class="vsep"></div>
   <button class="t-btn icon" id="btn-undo" data-action="desfazer" title="Desfazer (Ctrl+Z)">↶</button>
   <button class="t-btn icon" id="btn-redo" data-action="refazer" title="Refazer (Ctrl+Y)">↷</button>
@@ -96,6 +97,15 @@
         <span class="muted" id="ps-dica"></span>
         <span id="ps-coords" class="mono push"></span>
       </div>
+    </section>
+
+    <!-- IMPLANTAÇÃO -->
+    <section id="view-implantacao" class="view" hidden>
+      <div class="toolbar">
+        <span class="tlbl strong">Implantação</span>
+        <span class="tlbl muted">terreno natural, terraplenagem, prédio e fundações</span>
+      </div>
+      <div class="impl-wrap" id="implConteudo"></div>
     </section>
 
     <!-- CAMADAS (boletim metro a metro) -->

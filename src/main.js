@@ -8,6 +8,8 @@ import { pranchaPadrao } from './geo/prancha.js';
 import { criarPlanta } from './views/planta.js';
 import { criarCamadas } from './views/camadas.js';
 import { criarPerfil } from './views/perfil.js';
+import { criarImplantacao } from './views/implantacao.js';
+import { contexto } from './geo/contexto.js';
 import { lerCSV, interpretarTabela, aplicarImportacao, MODELO_CSV, MODELO_XLSX } from './io/csv.js';
 import { baixar, lerTexto, lerXLSX, escreverXLSX, nomeArquivo } from './io/arquivos.js';
 import { corFuro, OK, ACCENT } from './styles/tema.js';
@@ -48,11 +50,24 @@ const app = {
   toast,
   setStatus(txt, tipo) { const el = $('plantaStatus'); el.textContent = txt; el.style.color = tipo === 'ok' ? OK : tipo === 'corte' ? ACCENT : ''; },
   abrirModalFuro,
+  /** Desenhar um polígono (platô ou prédio) na planta; volta para a Implantação ao terminar. */
+  desenharPoligono(alvo, id = null) {
+    ui.view = 'planta'; render();
+    if (!ui.planta.inicializada) { ui.planta.inicializada = true; planta.ajustar(); }
+    planta.setTool('poligono', { alvo, id, fim: (pts) => { implantacao.poligonoPronto(alvo, id, pts); ui.view = 'implantacao'; render(); toast(alvo === 'predio' ? 'Prédio desenhado.' : 'Platô desenhado: ajuste a cota e os taludes.'); } });
+  },
+  /** Clicar na planta para lançar fundações (Esc ou outra ferramenta termina). */
+  posicionarFundacoes() {
+    ui.view = 'planta'; render();
+    if (!ui.planta.inicializada) { ui.planta.inicializada = true; planta.ajustar(); }
+    planta.setTool('fundacao', { clique: (x, y) => implantacao.fundacaoNaPlanta(x, y) });
+  },
 };
 
 const planta = criarPlanta(app);
 const camadas = criarCamadas(app);
 const perfil = criarPerfil(app);
+const implantacao = criarImplantacao(app);
 
 // ── render ───────────────────────────────────────────────
 function validarSelecao() {
@@ -90,12 +105,13 @@ function render() {
   validarSelecao();
   renderSidebar();
   if (document.activeElement !== $('faixaInput')) sincronizarFaixa();
-  ['planta', 'camadas', 'perfil', '3d'].forEach((n) => {
+  ['planta', 'camadas', 'perfil', '3d', 'implantacao'].forEach((n) => {
     $('view-' + n).hidden = n !== ui.view;
     $('nav-' + n).classList.toggle('active', n === ui.view);
   });
   if (ui.view === 'planta') planta.draw();
   if (ui.view === 'camadas') camadas.render();
+  if (ui.view === 'implantacao') implantacao.render();
   if (ui.view === 'perfil') { botoesModo(); botoesEstilo(); perfil.draw(); }
   if (ui.view === '3d') abrir3D();
   else modelo3d?.render();
@@ -568,4 +584,4 @@ requestAnimationFrame(() => {
 });
 
 // acesso para depuração e testes de ponta a ponta
-window.geoperfil = { store, ui, render, furosNoCorte, camadasDoFuro, planta, utmParaGeo, geoParaUtm, perfilDados: () => perfil.dados(), perfilXY: (d, c) => perfil.xy(d, c) };
+window.geoperfil = { store, ui, render, furosNoCorte, camadasDoFuro, planta, utmParaGeo, geoParaUtm, perfilDados: () => perfil.dados(), perfilXY: (d, c) => perfil.xy(d, c), contexto: () => contexto(store.doc) };

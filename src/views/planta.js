@@ -10,6 +10,8 @@ import { niceStep } from '../geo/zonas.js';
 import { sideOfLine, projectPoint, furosNoCorte, proximoNomeCorte } from '../geo/corte.js';
 import { utmParaGeo, geoParaUtm, ehGeorreferenciado, fmtGraus } from '../geo/coordenadas.js';
 import { uid } from '../model/projeto.js';
+import { implantacaoPadrao, cotasFundacao } from '../geo/implantacao.js';
+import { contexto } from '../geo/contexto.js';
 
 const HIT_PX = 13;
 
@@ -248,6 +250,8 @@ export function criarPlanta(app) {
       if (fim) drawFaixa(ctx, corte.p1, fim, app.ui.faixa);
     } else if (ativo) drawFaixa(ctx, ativo.p1, ativo.p2, ativo.faixa, ativo.incluir === 'ambos' ? null : ativo.lado);
 
+    drawImplantacao(ctx);
+
     cortes.forEach((c) => {
       const isA = ativo && c.id === ativo.id;
       const [n1, n2] = c.nome.split('–');
@@ -314,6 +318,88 @@ export function criarPlanta(app) {
       : 'Roda do mouse: zoom · arrastar com botão do meio ou espaço: mover';
   }
 
+  // ── implantação: mapa de corte/aterro, platôs, prédio e fundações ──
+  let mapaCache = null;
+  function imagemCorteAterro(malha) {
+    if (mapaCache?.malha === malha) return mapaCache.img;
+    const { nx, ny, dz } = malha;
+    let max = 0.01; for (let k = 0; k < dz.length; k++) max = Math.max(max, Math.abs(dz[k]));
+    const c = document.createElement('canvas'); c.width = nx; c.height = ny;
+    const g = c.getContext('2d'), im = g.createImageData(nx, ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const d = dz[j * nx + i], o = ((ny - 1 - j) * nx + i) * 4; // linha 0 da imagem = norte
+      if (Math.abs(d) < 0.02) continue;
+      const a = Math.min(1, 0.25 + 0.75 * Math.abs(d) / max);
+      if (d < 0) { im.data[o] = 200; im.data[o + 1] = 60; im.data[o + 2] = 30; } else { im.data[o] = 40; im.data[o + 1] = 140; im.data[o + 2] = 60; }
+      im.data[o + 3] = Math.round(150 * a);
+    }
+    g.putImageData(im, 0, 0);
+    mapaCache = { malha, img: c, max };
+    return c;
+  }
+  function poligonoTela(ctx, pts) {
+    ctx.beginPath();
+    pts.forEach((p, i) => { const [sx, sy] = toS(...p); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+    ctx.closePath();
+  }
+  function drawImplantacao(ctx) {
+    const d = doc(), impl = implantacaoPadrao(d.implantacao || {});
+    if (app.ui.planta.mapaCA && (impl.plataformas.length || impl.predio)) {
+      const v = contexto(d).volumes();
+      if (v.malha) {
+        const m = v.malha, [x0, y1] = toS(m.x0, m.y0 + m.ny * m.passo), [x1, y0] = toS(m.x0 + m.nx * m.passo, m.y0);
+        ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(imagemCorteAterro(m), x0, y1, x1 - x0, y0 - y1); ctx.restore();
+        ctx.save(); ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+        halo(ctx, `Corte ${Math.round(v.corte + v.subsolo).toLocaleString('pt-BR')} m³ (vermelho) · aterro ${Math.round(v.aterro).toLocaleString('pt-BR')} m³ (verde)`, 12, H - 34, '#111');
+        ctx.restore();
+      }
+    }
+    impl.plataformas.forEach((p) => {
+      ctx.save(); poligonoTela(ctx, p.pontos);
+      ctx.fillStyle = 'rgba(217,112,0,0.10)'; ctx.fill(); ctx.strokeStyle = '#D97000'; ctx.lineWidth = 1.6; ctx.stroke();
+      const cx = p.pontos.reduce((s, q) => s + q[0], 0) / p.pontos.length, cy = p.pontos.reduce((s, q) => s + q[1], 0) / p.pontos.length, [sx, sy] = toS(cx, cy);
+      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      halo(ctx, `${p.nome} · ${p.cota.toFixed(2).replace('.', ',')}`, sx, sy - 14, '#8A4700');
+      ctx.restore();
+    });
+    if (impl.predio) {
+      const p = impl.predio;
+      ctx.save(); poligonoTela(ctx, p.pontos);
+      ctx.fillStyle = 'rgba(70,70,70,0.10)'; ctx.fill(); ctx.setLineDash([6, 3]); ctx.strokeStyle = '#444'; ctx.lineWidth = 1.6; ctx.stroke();
+      const [sx, sy] = toS(...p.pontos.reduce((a, q) => [a[0] + q[0] / p.pontos.length, a[1] + q[1] / p.pontos.length], [0, 0]));
+      ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      halo(ctx, `${p.nome} · térreo ${p.cotaTerreo.toFixed(2).replace('.', ',')}${p.subsolos ? ` · ${p.subsolos} subsolo(s)` : ''}`, sx, sy + 14, '#333');
+      ctx.restore();
+    }
+    const k = Math.abs(toS(1, 0)[0] - toS(0, 0)[0]); // px por metro
+    impl.fundacoes.forEach((f) => {
+      const [sx, sy] = toS(f.x, f.y);
+      if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) return;
+      ctx.save(); ctx.translate(sx, sy); ctx.strokeStyle = '#222'; ctx.fillStyle = 'rgba(120,120,120,0.35)'; ctx.lineWidth = 1.2;
+      if (f.tipo === 'sapata') {
+        ctx.rotate((-(f.rot || 0) * Math.PI) / 180);
+        const b = Math.max(3, (f.B * k) / 2), l = Math.max(3, ((f.L ?? f.B) * k) / 2);
+        ctx.beginPath(); ctx.rect(-b, -l, 2 * b, 2 * l); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-b, -l); ctx.lineTo(b, l); ctx.moveTo(-b, l); ctx.lineTo(b, -l); ctx.stroke();
+      } else {
+        const r = Math.max(2.5, (f.d * k) / 2);
+        if (f.tipo === 'tubulao') { ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.arc(0, 0, Math.max(r + 2, ((f.db ?? f.d * 2) * k) / 2), 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      if (k > 2) { ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; halo(ctx, f.nome, sx + 5, sy - 3, '#222'); ctx.restore(); }
+    });
+    // polígono em desenho
+    if (poli && poli.pts.length) {
+      const pts = poli.preview ? [...poli.pts, poli.preview] : poli.pts;
+      ctx.save(); ctx.beginPath();
+      pts.forEach((p, i) => { const [sx, sy] = toS(...p); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+      ctx.strokeStyle = ACCENT; ctx.lineWidth = 2; ctx.setLineDash([5, 3]); ctx.stroke(); ctx.setLineDash([]);
+      poli.pts.forEach((p, i) => { const [sx, sy] = toS(...p); ctx.beginPath(); ctx.arc(sx, sy, i === 0 ? 5 : 3.5, 0, 2 * Math.PI); ctx.fillStyle = i === 0 ? ACCENT : '#fff'; ctx.fill(); ctx.strokeStyle = ACCENT; ctx.stroke(); });
+      ctx.restore();
+    }
+  }
+
   function drawEscolhaLado(ctx, a, b) {
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
     if (len < 2) return;
@@ -334,18 +420,23 @@ export function criarPlanta(app) {
   }
 
   // ── interação ────────────────────────────────────────────
+  let poli = null, fundOp = null; // ferramentas da Implantação
   function resetCorte() { corte = { step: 0, p1: null, p2: null, preview: null }; }
   function resetMedida() { medida = { pts: [], preview: null, fechada: false }; }
 
-  function setTool(t) {
+  function setTool(t, opcoes = null) {
     app.ui.tool = t;
     resetCorte(); resetMedida();
+    poli = t === 'poligono' ? { ...opcoes, pts: [], preview: null } : null;
+    fundOp = t === 'fundacao' ? opcoes : null;
+    if (t === 'poligono') app.setStatus(`Clique nos vértices do ${opcoes.alvo === 'predio' ? 'prédio' : 'platô'}; duplo clique, Enter ou clique no 1º vértice fecha; Esc cancela`, 'corte');
+    if (t === 'fundacao') app.setStatus('Clique onde vai cada fundação (copia o tipo e as cotas da última); Esc termina', 'corte');
     ['furo', 'corte', 'move', 'medir'].forEach((n) => document.getElementById('tb-' + n)?.classList.toggle('active', n === t));
     if (t === 'corte') app.setStatus('Clique no ponto A do corte', 'corte');
     if (t === 'furo') app.setStatus('Clique para lançar furo', '');
     if (t === 'move') app.setStatus('Clique em um furo para selecionar; arraste para mover', '');
     if (t === 'medir') app.setStatus('Clique no primeiro ponto da medida', 'corte');
-    if (mapa) { if (t === 'medir') mapa.doubleClickZoom.disable(); else mapa.doubleClickZoom.enable(); }
+    if (mapa) { if (t === 'medir' || t === 'poligono') mapa.doubleClickZoom.disable(); else mapa.doubleClickZoom.enable(); }
     atualizarCursor();
     draw();
   }
@@ -407,6 +498,7 @@ export function criarPlanta(app) {
     document.getElementById('ps-coords').textContent = txt;
     if (app.ui.tool === 'corte' && corte.step === 1) { corte.preview = [x, y]; draw(); }
     if (app.ui.tool === 'medir' && medida.pts.length && !medida.fechada) { medida.preview = [x, y]; draw(); }
+    if (poli && poli.pts.length) { poli.preview = [x, y]; draw(); }
   });
   wrap.addEventListener('mouseleave', () => { corte.preview = null; medida.preview = null; document.getElementById('ps-coords').textContent = ''; draw(); });
 
@@ -423,6 +515,18 @@ export function criarPlanta(app) {
       return;
     }
     if (t === 'move') { if (!furoEm(sx, sy)) app.selecionarFuro(null); return; }
+    if (t === 'poligono' && poli) {
+      if (poli.pts.length >= 3) {
+        const [ax, ay] = toS(...poli.pts[0]);
+        if (Math.hypot(sx - ax, sy - ay) < 10) { fecharPoligono(); return; }
+      }
+      poli.pts.push([+x.toFixed(3), +y.toFixed(3)]); draw(); return;
+    }
+    if (t === 'fundacao' && fundOp) {
+      const nome = fundOp.clique(x, y);
+      app.setStatus(`${nome} lançada em (${x.toFixed(2)}; ${y.toFixed(2)}). Continue clicando; Esc termina.`, 'ok');
+      return;
+    }
     if (t === 'medir') {
       if (medida.fechada) resetMedida();
       medida.pts.push([x, y]); draw(); return;
@@ -454,7 +558,17 @@ export function criarPlanta(app) {
     }
   });
 
+  function fecharPoligono() {
+    if (!poli) return;
+    const pts = poli.pts.filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-6);
+    if (pts.length < 3) { app.setStatus('São necessários pelo menos 3 vértices.', ''); return; }
+    const fim = poli.fim;
+    setTool('move');
+    fim(pts);
+  }
+
   wrap.addEventListener('dblclick', () => {
+    if (app.ui.tool === 'poligono') { fecharPoligono(); return; }
     if (app.ui.tool === 'medir' && medida.pts.length > 1) {
       // o duplo clique também gerou um clique: remove o ponto repetido
       const [a, b] = medida.pts.slice(-2);
@@ -477,6 +591,11 @@ export function criarPlanta(app) {
     if (e.code === 'Space' && app.ui.view === 'planta' && !ehCampo(e.target) && !usaMapa()) { espaco = true; atualizarCursor(); e.preventDefault(); }
     if (e.key === 'Escape' && corte.step > 0) { resetCorte(); setTool('corte'); }
     if (e.key === 'Escape' && app.ui.tool === 'medir') { resetMedida(); setTool('medir'); }
+    if (app.ui.view === 'planta' && (app.ui.tool === 'poligono' || app.ui.tool === 'fundacao') && !ehCampo(e.target)) {
+      if (e.key === 'Escape') { const era = app.ui.tool; setTool('move'); app.setStatus(era === 'poligono' ? 'Desenho cancelado' : 'Lançamento de fundações terminado', ''); }
+      if (e.key === 'Enter' && poli) fecharPoligono();
+      if (e.key === 'Backspace' && poli?.pts.length) { poli.pts.pop(); draw(); e.preventDefault(); }
+    }
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') { espaco = false; atualizarCursor(); } });
 

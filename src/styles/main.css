@@ -216,3 +216,34 @@ button,input,select{font-family:var(--f)}
 .prrev{display:grid;grid-template-columns:52px 96px 1fr 70px 26px;gap:6px;margin-bottom:6px;align-items:center}
 .pr-cortes label{white-space:nowrap;text-transform:none;letter-spacing:0;font-size:12px;color:var(--tx);margin:0}
 .legend-panel{max-width:270px}.legend-panel .leg-row span{white-space:normal;line-height:1.25}
+
+/* Implantação */
+.impl-wrap{flex:1;overflow:auto;padding:14px 16px 40px;background:var(--bg2)}
+.impl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
+.impl-card{background:var(--bg);border:.5px solid var(--br);border-radius:8px;padding:12px 14px}
+.impl-card.largo{grid-column:1/-1}
+.impl-card h3{font-size:13px;margin:0 0 6px;font-weight:600}
+.impl-nota{font-size:11px;color:var(--tx2);margin:0 0 8px;line-height:1.45}
+.impl-botoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.impl-etapas{display:flex;flex-wrap:wrap;gap:4px 16px}
+.impl-tab{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
+.impl-tab th{text-align:left;font-weight:600;color:var(--tx2);padding:4px 4px;border-bottom:.5px solid var(--br);white-space:nowrap;font-size:10px}
+.impl-tab td{padding:2px 4px;border-bottom:.5px solid var(--br);vertical-align:middle}
+.impl-tab td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.impl-tab td.acoes{white-space:nowrap;text-align:right}
+.impl-tab input,.impl-tab select{width:100%;min-width:52px;height:24px;border:.5px solid var(--br);border-radius:4px;padding:0 5px;font-size:11px;background:var(--bg2);color:var(--tx)}
+.impl-tab.fund input{min-width:58px}
+.impl-trav{font-size:10px;color:var(--tx2);min-width:220px}
+.impl-trav .aviso{color:#C25E00}
+.impl-rolar{overflow-x:auto}
+.impl-form{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}
+.impl-form .mfield{margin:0}
+.impl-form input{width:100%}
+.impl-vols{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
+.impl-vols div{background:var(--bg2);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;gap:2px}
+.impl-vols span{font-size:10px;color:var(--tx2)}
+.impl-vols b{font-size:15px;font-variant-numeric:tabular-nums}
+.impl-vols b.corte{color:#B4441E}
+.impl-vols b.aterro{color:#2F7D32}
+.impl-cor{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:.5px solid var(--br)}
+.impl-tab select{min-width:92px}
