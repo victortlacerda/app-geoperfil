@@ -19,6 +19,7 @@ import { estiloPadrao, resolverFuro } from '../model/projeto.js';
 import { escalaPadrao, escalasPerfil, folgaPerfil } from './escalas.js';
 import { hachuraPoligono } from './hachura.js';
 import { deslocar } from '../geo/prancha.js';
+import { implantacaoNoCorte } from '../geo/contexto.js';
 
 export const ESTILO = 'ROMANS';
 const fmt = (v, d = 2) => v.toFixed(d).replace('.', ',');
@@ -164,15 +165,16 @@ export function gerarDXF(projeto, perfil, axis = 'cota') {
     w.addLType('TRACEJADA', '__ __ __', [3 * u, -1.5 * u]);
     const X = (d) => d, Y = (c) => (cTopo - c) * kv; // y para baixo, como no papel
     const cfg = projeto.projeto || {};
+    const impl = implantacaoNoCorte(projeto, corte, bhs, geo);
     const { itens } = desenharPerfil({
       bhs, geo, corte, estilo, axis, X, Y, mm: u, cTopo, passoC,
       janela: { d0: -fol, d1: geo.totDist + fol, c0: cBase, c1: cTopo },
       mostrar: { na: true, spt: true, rotulos: estilo.rotulos, hachura: estilo.hachura },
-      naProjeto: cfg.naProjeto, referencias: cfg.referencias || [],
+      naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], implantacao: impl,
       titulo: { texto: `PERFIL ${corte?.nome || ''}`.trim(), sub: `ESC. H 1:${Eh} · V 1:${Ev}${exagero > 1 ? ` (exagero ${fmt(exagero, exagero % 1 ? 1 : 0)}×)` : ''} · plotar em 1:${Eh}` },
     });
     const caixa = caixaDe(itens, u);
-    const entradas = legendaPerfil(bhs, geo, { estilo, naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], mostrar: { na: true } });
+    const entradas = legendaPerfil(bhs, geo, { estilo, naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], mostrar: { na: true }, implantacao: impl });
     const leg = desenharLegenda(entradas, { x: caixa[0], y: caixa[3] + 8 * u, largura: Math.max(caixa[2] - caixa[0], 200 * u), mm: u, hachura: estilo.hachura });
     // um layer por material, com a cor do material (as amostras da legenda também)
     const camadasMat = new Set(geo.poligonos.map((p) => nomeCamada(camadaMaterial(p.solo, p.sec))));

@@ -130,3 +130,21 @@ describe('perfil: linha do corte', () => {
     expect(tr[0][0]).toBeCloseTo(20, 0); expect(tr[0][1]).toBeCloseTo(40, 0);
   });
 });
+
+describe('subsolo sob platô em aterro', () => {
+  it('não aterra para depois escavar, e a soma por camada fecha com corte + subsolo', async () => {
+    const { implantacaoPadrao, volumes } = await import('../src/geo/implantacao.js');
+    // terreno plano na cota 100, platô de 40 × 40 na cota 101 (aterro de 1 m), prédio 20 × 20 com subsolo até 98
+    const impl = implantacaoPadrao({
+      plataformas: [{ pontos: [[0, 0], [40, 0], [40, 40], [0, 40]], cota: 101, taludeCorte: 1, taludeAterro: 1 }],
+      predio: { pontos: [[10, 10], [30, 10], [30, 30], [10, 30]], cotaTerreo: 101, subsolos: 1, peDireitoSubsolo: 3 },
+    });
+    const camadas = () => ({ contatos: [100, 95, 50], unidades: ['A', 'B'] });
+    const v = volumes(impl, () => 100, { camadas, passo: 0.25 });
+    expect(v.subsolo).toBeCloseTo(400 * 2, 0); // só do natural (100) ao piso (98)
+    // aterro do platô sem a projeção do prédio: (1600 − 400) × 1 + saia do talude (perímetro 160, ½·1·1)
+    expect(v.aterro).toBeCloseTo(1200 + 160 * 0.5 + Math.PI / 3, -1);
+    const soma = v.porCamada.reduce((s, c) => s + c.volume, 0);
+    expect(soma).toBeCloseTo(v.corte + v.subsolo, 3);
+  });
+});

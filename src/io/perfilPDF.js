@@ -6,6 +6,7 @@ import { renderPDF } from './renderPDF.js';
 import { desenharPerfil, desenharLegenda, legendaPerfil } from '../geo/desenho.js';
 import { utmParaGeo, ehGeorreferenciado } from '../geo/coordenadas.js';
 import { escalasPerfil, folgaPerfil } from './escalas.js';
+import { implantacaoNoCorte } from '../geo/contexto.js';
 
 export { escalaPadrao, escolherEscalas, escalasPerfil } from './escalas.js';
 
@@ -23,6 +24,7 @@ export function gerarPerfilPDF(projeto, perfil, { axis = 'cota', modo = perfil.c
   if (!bhs || bhs.length < 2) throw new Error('O corte precisa de pelo menos 2 furos para gerar o perfil.');
   const geo = perfil.geo || geometriaPerfil(bhs, { ajustes: corte?.ajustes || {}, modo });
   const cfg = projeto.projeto || {};
+  const impl = implantacaoNoCorte(projeto, corte, bhs, geo);
   const estilo = cfg.estilo || {};
   const doc = new jsPDF({ unit: 'mm', format: 'a3', orientation: 'landscape' });
   const PW = 420, PH = 297, M = 10;
@@ -45,14 +47,14 @@ export function gerarPerfilPDF(projeto, perfil, { axis = 'cota', modo = perfil.c
   const { itens } = desenharPerfil({
     bhs, geo, corte, estilo, axis, X, Y, mm: 1, cTopo,
     janela: { d0: -fol, d1: geo.totDist + fol, c0: cBase, c1: cTopo }, passoC,
-    naProjeto: cfg.naProjeto, referencias: cfg.referencias || [],
+    naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], implantacao: impl,
   });
   renderPDF(doc, itens);
   escalaGrafica(doc, M + 4, PH - M - carH - 4, Eh);
 
   // legenda + carimbo
   doc.setDrawColor(...TINTA); doc.setLineWidth(0.3); doc.rect(M, PH - M - carH, 230, carH);
-  const leg = desenharLegenda(legendaPerfil(bhs, geo, { estilo, naProjeto: cfg.naProjeto, referencias: cfg.referencias || [] }), { x: M + 3, y: PH - M - carH + 2, largura: 224, hachura: estilo.hachura !== false });
+  const leg = desenharLegenda(legendaPerfil(bhs, geo, { estilo, naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], implantacao: impl }), { x: M + 3, y: PH - M - carH + 2, largura: 224, hachura: estilo.hachura !== false });
   renderPDF(doc, leg.itens);
   carimbo(doc, projeto, perfil, { Eh, Ev, exagero, data, modo, x: PW - M - 170, y: PH - M - carH, w: 170, h: carH });
   return doc;

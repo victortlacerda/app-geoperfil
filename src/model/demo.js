@@ -74,7 +74,7 @@ export function projetoDemo() {
   // estacas sob o prédio, sapatas na guarita e um tubulão no canto
   const estacas = [];
   [610055, 610075, 610095].forEach((x, i) => [7795085, 7795100, 7795115].forEach((y, j) => {
-    estacas.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.5, ref: 'projeto', nivel: 4, comp: 14 });
+    estacas.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.5, ref: 'projeto', nivel: 1, comp: 14 });
   }));
   p.implantacao = {
     topografia: { pontos: [], origem: '' },

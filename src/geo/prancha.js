@@ -7,6 +7,8 @@ import { niceStep } from './zonas.js';
 import { geometriaPerfil } from './perfil2d.js';
 import { desenharPerfil, desenharLegenda, legendaPerfil, caixaDe, CORES, camadaMaterial } from './desenho.js';
 import { ESCALAS, folgaPerfil } from '../io/escalas.js';
+import { implantacaoNoCorte } from './contexto.js';
+import { implantacaoPadrao } from './implantacao.js';
 
 export const FORMATOS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
 
@@ -40,7 +42,7 @@ export function deslocar(itens, dx, dy) {
 }
 
 /** Um perfil desenhado na origem para a escala 1:E (vertical 1:E/exagero). */
-function perfilNaEscala({ corte, bhs, geo }, E, exagero, estilo, cfg) {
+function perfilNaEscala({ corte, bhs, geo, impl }, E, exagero, estilo, cfg) {
   const k = 1000 / E, kv = k * exagero, fol = folgaPerfil(geo.totDist);
   const fundo = Math.min(...geo.fundo.map(([, c]) => c)), topo = Math.max(...bhs.map((b) => b.cota));
   // grade com pelo menos ~8 mm (cota) e ~18 mm (distância) no papel
@@ -52,7 +54,7 @@ function perfilNaEscala({ corte, bhs, geo }, E, exagero, estilo, cfg) {
     bhs, geo, corte, estilo, axis: 'cota', X: (d) => (d + fol) * k, Y: (c) => (cTopo - c) * kv, mm: 1, cTopo, passoC, passoD,
     janela: { d0: -fol, d1: geo.totDist + fol, c0: cBase, c1: cTopo },
     mostrar: { na: true, spt: true, rotulos: estilo.rotulos, hachura: estilo.hachura },
-    naProjeto: cfg.naProjeto, referencias: cfg.referencias || [],
+    naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], implantacao: impl,
     titulo: { texto: `PERFIL ${corte.nome}`, sub: exagero > 1 ? `ESC. H 1:${E} · V 1:${Ev}` : `ESC. 1:${E}` },
   });
   // nomes de bloco únicos: o mesmo furo pode aparecer em mais de um corte
@@ -97,6 +99,14 @@ function plantaChave(projeto, cortesUsados, x, y, w, h) {
       const ang = -Math.atan2(uy, ux) * 180 / Math.PI, angOk = ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang;
       itens.push({ t: 'texto', x: b[0] + ux * 3, y: b[1] + uy * 3 - 1, txt: nome, h: 2.4, al: 'l', vb: 'base', cor: CORES.vermelho, bold: true, ang: Math.abs(angOk) < 1 ? 0 : angOk, camada: 'PLANTA-CORTES' });
     }
+  });
+  // implantação (etapas ligadas): platôs, prédio e fundações, por baixo dos furos
+  const impl = implantacaoPadrao(projeto.implantacao || {}), et = impl.etapas;
+  if (et.terraplenagem) impl.plataformas.forEach((pl) => itens.push({ t: 'poli', pts: pl.pontos.map((q) => P(...q)), fill: null, stroke: CORES.projeto, lw: 0.3, camada: 'PLANTA-PLATAFORMAS' }));
+  if (et.predio && impl.predio) itens.push({ t: 'linha', pts: [...impl.predio.pontos, impl.predio.pontos[0]].map((q) => P(...q)), cor: CORES.predio, lw: 0.3, dash: [2, 1], camada: 'PLANTA-PREDIO' });
+  if (et.fundacoes) impl.fundacoes.forEach((f) => {
+    const [px, py] = P(f.x, f.y), r = Math.max(0.35, ((f.tipo === 'sapata' ? f.B : f.d) * k) / 2);
+    itens.push({ t: 'poli', pts: Array.from({ length: 8 }, (_, i) => [px + r * Math.cos((i / 8) * 2 * Math.PI), py + r * Math.sin((i / 8) * 2 * Math.PI)]), fill: CORES.fundacao, stroke: CORES.tinta, lw: 0.1, camada: 'PLANTA-FUNDACOES' });
   });
   furos.forEach((f) => {
     const [px, py] = P(f.x, f.y), r = 1.1;
@@ -200,7 +210,8 @@ export function montarPrancha(projeto, perfis, { estilo, data = new Date() } = {
   const area = { x: M + 10, y: M + 8, w: W - 2 * M - carW - 20, h: H - 2 * M - 16 };
   const bandaH = Math.min(150, area.h * (cfg.formato === 'A3' ? 0.34 : 0.3)); // planta-chave, notas e legenda
   const perfH = area.h - bandaH - 8;
-  const usados = perfis.filter((p) => p.bhs.length >= 2).map((p) => ({ ...p, geo: p.geo || geometriaPerfil(p.bhs, { ajustes: p.corte.ajustes || {}, modo: p.corte.modo || 'interpolado' }) }));
+  const usados = perfis.filter((p) => p.bhs.length >= 2).map((p) => ({ ...p, geo: p.geo || geometriaPerfil(p.bhs, { ajustes: p.corte.ajustes || {}, modo: p.corte.modo || 'interpolado' }) }))
+    .map((p) => ({ ...p, impl: implantacaoNoCorte(projeto, p.corte, p.bhs, p.geo) }));
   const cfgP = projeto.projeto || {};
 
   // a menor escala padrão em que todos os perfis cabem
@@ -231,7 +242,7 @@ export function montarPrancha(projeto, perfis, { estilo, data = new Date() } = {
   itens.push(...nt.itens);
   // legenda: união das legendas dos perfis (sem repetir)
   const vistas = new Set(), entradas = [];
-  usados.forEach((p) => legendaPerfil(p.bhs, p.geo, { estilo, naProjeto: cfgP.naProjeto, referencias: cfgP.referencias || [], mostrar: { na: true } })
+  usados.forEach((p) => legendaPerfil(p.bhs, p.geo, { estilo, naProjeto: cfgP.naProjeto, referencias: cfgP.referencias || [], mostrar: { na: true }, implantacao: p.impl })
     .forEach((e) => { if (!vistas.has(e.texto)) { vistas.add(e.texto); entradas.push(e); } }));
   if (entradas.length) itens.push(...desenharLegenda(entradas, { x: nx, y: by + 6 + nt.altura + 4, largura: Math.min(nw, 230), mm: 1, hachura: estilo.hachura }).itens);
 

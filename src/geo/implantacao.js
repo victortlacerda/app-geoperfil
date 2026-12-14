@@ -266,14 +266,17 @@ export function volumes(impl, zNat, { camadas = null, passo = null, maxCelulas =
       const x = reg.x0 + (i + 0.5) * p;
       const { z, zn } = sup(x, y);
       let d = z - zn;
-      if (d < 0) { corte -= d * A; aC += A; somarCamadas(x, y, zn, z); }
-      else if (d > 0) { aterro += d * A; aA += A; }
-      // subsolo: escavação contida abaixo da superfície já terraplenada
       if (zSub !== null && z > zSub && dentro(x, y, pr.pontos)) {
-        subsolo += (z - zSub) * A;
-        somarCamadas(x, y, Math.min(z, zn), zSub);
+        // subsolo: escavação contida abaixo da superfície terraplenada. Onde o platô estaria em
+        // aterro, não se aterra para depois escavar: escava-se só o terreno natural acima do piso.
+        if (d < 0) {
+          corte -= d * A; aC += A; somarCamadas(x, y, zn, z);
+          subsolo += (z - zSub) * A; somarCamadas(x, y, z, zSub);
+        } else if (zn > zSub) { subsolo += (zn - zSub) * A; somarCamadas(x, y, zn, zSub); }
+        else if (zn < zSub) { aterro += (zSub - zn) * A; aA += A; }
         d = zSub - zn;
-      }
+      } else if (d < 0) { corte -= d * A; aC += A; somarCamadas(x, y, zn, z); }
+      else if (d > 0) { aterro += d * A; aA += A; }
       dz[j * nx + i] = d;
     }
   }

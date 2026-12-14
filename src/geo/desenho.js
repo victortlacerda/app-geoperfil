@@ -18,6 +18,7 @@ import { secLabel, rotuloCurto, ehHorizonte, ROCHA_SA, codigoHorizonte, solo as 
 export const CORES = {
   tinta: '#1a1a1a', cinza: '#6e6e69', aviso: '#C25E00', grade: '#b8b8b2', contorno: '#2b2b2b',
   na: '#1566D1', naProjeto: '#00B4D8', vermelho: '#C62828', azul: '#1566D1', bloco: '#ABABAB',
+  corte: '#7A0A0A', aterro: '#1B5E20', projeto: '#E07B00', fundacao: '#8C9099', predio: '#5A6270',
 };
 
 const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—');
@@ -159,6 +160,9 @@ export function desenharPerfil(P) {
   // terreno
   add({ t: 'linha', pts: tela(geo.terreno), cor: CORES.tinta, lw: 0.5, camada: 'TERRENO', clip: true });
 
+  // implantação: terreno de projeto, corte/aterro hachurados, prédio e fundações
+  if (P.implantacao) desenharImplantacao(add, P.implantacao, { X, Y, mm, c0, c1 });
+
   // NA medido (interpolado entre os furos) e NA de projeto
   if (mostrar.na && geo.na.length > 1) add({ t: 'linha', pts: tela(geo.na), cor: CORES.na, lw: 0.3, dash: [2, 1], camada: 'NA', clip: true });
   if (Number.isFinite(P.naProjeto) && P.naProjeto !== null && P.naProjeto > c0 && P.naProjeto < c1) {
@@ -218,6 +222,51 @@ export function desenharPerfil(P) {
     add({ t: 'texto', x: fx1 + ex, y: fy0 - 3 * mm, txt: n2 || "A'", h: 4, al: 'c', vb: 'base', cor: CORES.azul, bold: true, camada: 'CORTE' });
   }
   return fechar(itens, P);
+}
+
+/** Terreno de projeto, áreas de corte e aterro (hachura vertical), prédio e fundações no corte. */
+function desenharImplantacao(add, I, { X, Y, mm, c0, c1 }) {
+  const pf = I.perfil || [];
+  if (pf.length > 1) {
+    // hachura: traços verticais a cada ~1,4 mm de papel entre o terreno natural e o de projeto
+    const passo = (1.4 * mm) / Math.abs(X(1) - X(0) || 1);
+    const zEm = (d) => {
+      let k = 1; while (k < pf.length - 1 && pf[k][0] < d) k++;
+      const [da, na, pa] = pf[k - 1], [db, nb, pb] = pf[k], t = (d - da) / (db - da || 1);
+      return [na + (nb - na) * t, pa + (pb - pa) * t];
+    };
+    for (let d = Math.ceil(pf[0][0] / passo) * passo; d <= pf.at(-1)[0]; d += passo) {
+      const [zn, zp] = zEm(d);
+      if (Math.abs(zn - zp) * Math.abs(Y(0) - Y(1)) < 0.4 * mm) continue;
+      add({ t: 'linha', pts: [[X(d), Y(zn)], [X(d), Y(zp)]], cor: zp < zn ? CORES.corte : CORES.aterro, lw: 0.2, camada: zp < zn ? 'IMPLANTACAO-CORTE' : 'IMPLANTACAO-ATERRO', clip: true });
+    }
+    if (I.topografia) add({ t: 'linha', pts: pf.map(([d, zn]) => [X(d), Y(zn)]), cor: CORES.cinza, lw: 0.3, dash: [1.5, 1], camada: 'TOPOGRAFIA', clip: true });
+    // terreno de projeto só onde difere do natural (com um ponto de folga em cada ponta)
+    const mexe = pf.map(([, zn, zp]) => Math.abs(zp - zn) > 1e-3);
+    let trecho = [];
+    pf.forEach(([d, , zp], k) => {
+      if (mexe[k] || mexe[k - 1] || mexe[k + 1]) trecho.push([X(d), Y(zp)]);
+      else if (trecho.length) { if (trecho.length > 1) add({ t: 'linha', pts: trecho, cor: CORES.projeto, lw: 0.5, camada: 'TERRENO-PROJETO', clip: true }); trecho = []; }
+    });
+    if (trecho.length > 1) add({ t: 'linha', pts: trecho, cor: CORES.projeto, lw: 0.5, camada: 'TERRENO-PROJETO', clip: true });
+  }
+  (I.predio || []).forEach((p) => {
+    const xa = X(p.d0), xb = X(p.d1), yT = Y(p.terreo), yTopo = Y(Math.min(p.topo, c1));
+    add({ t: 'linha', pts: [[xa, yTopo], [xa, yT], [xb, yT], [xb, yTopo]], cor: CORES.predio, lw: 0.4, dash: [3, 1.2], camada: 'PREDIO', clip: true });
+    if (p.fundo !== null) add({ t: 'poli', pts: [[xa, yT], [xb, yT], [xb, Y(p.fundo)], [xa, Y(p.fundo)]], fill: null, stroke: CORES.predio, lw: 0.35, camada: 'PREDIO', clip: true });
+    const txt = `${p.nome} · térreo ${fmt(p.terreo)}`;
+    if (xb - xa > largura(txt, 2.4) * mm + 2 * mm) add({ t: 'texto', x: xa + 1.5 * mm, y: yT - 1.5 * mm, txt, h: 2.4, al: 'l', vb: 'base', cor: CORES.predio, fundo: '#ffffff', camada: 'PREDIO', clip: true });
+  });
+  (I.fundacoes || []).forEach((f) => {
+    const x = X(f.d), w = Math.max(0.6 * mm, Math.abs(X(f.larg) - X(0))) / 2, yT = Y(f.topo), yB = Y(f.base);
+    let pts;
+    if (f.tipo === 'tubulao') {
+      const wb = Math.max(w, Math.abs(X(f.db) - X(0)) / 2), hb = Math.min((yB - yT) * 0.5, Math.max(1.2 * mm, (wb - w) * 1.6));
+      pts = [[x - w, yT], [x + w, yT], [x + w, yB - hb], [x + wb, yB - hb * 0.25], [x + wb, yB], [x - wb, yB], [x - wb, yB - hb * 0.25], [x - w, yB - hb]];
+    } else pts = [[x - w, yT], [x + w, yT], [x + w, yB], [x - w, yB]];
+    add({ t: 'poli', pts, fill: CORES.fundacao, stroke: CORES.tinta, lw: 0.18, camada: 'FUNDACOES', clip: true });
+    add({ t: 'texto', x, y: yT - 1.2 * mm, txt: f.nome, h: 2.2, al: 'c', vb: 'base', cor: CORES.tinta, camada: 'FUNDACOES', clip: true });
+  });
 }
 
 /** Camada do DXF para o material: nome do horizonte ou código do solo (+ origem). */
@@ -304,7 +353,7 @@ export function caixaDe(itens, mm) {
  * Itens da legenda do perfil: materiais (com cor e hachura) e símbolos usados.
  * @returns [{ tipo: 'material'|'linha'|'bloco'|'rocha'|'regua', fill, solo, sec, cor, dash, texto }]
  */
-export function legendaPerfil(bhs, geo, { estilo = {}, naProjeto = null, referencias = [], mostrar = {} } = {}) {
+export function legendaPerfil(bhs, geo, { estilo = {}, naProjeto = null, referencias = [], mostrar = {}, implantacao = null } = {}) {
   const vistos = new Map();
   (geo?.poligonos || []).forEach((p) => {
     const k = `${p.solo.code}|${ehHorizonte(p.solo.code) ? '' : p.sec}`;
@@ -319,6 +368,15 @@ export function legendaPerfil(bhs, geo, { estilo = {}, naProjeto = null, referen
   if (mostrar.na !== false && (geo?.na || []).length > 1) itens.push({ tipo: 'linha', cor: CORES.na, dash: [2, 1], lw: 0.3, texto: "Nível d'água medido" });
   if (naProjeto !== null && Number.isFinite(naProjeto)) itens.push({ tipo: 'linha', cor: CORES.naProjeto, lw: 0.35, texto: "Nível d'água de projeto" });
   if (referencias.length) itens.push({ tipo: 'linha', cor: CORES.tinta, lw: 0.4, texto: 'Linha de referência de projeto' });
+  const I = implantacao;
+  if (I?.perfil?.length) {
+    if (I.topografia) itens.push({ tipo: 'linha', cor: CORES.cinza, dash: [1.5, 1], lw: 0.3, texto: 'Terreno natural (topografia)' });
+    itens.push({ tipo: 'linha', cor: CORES.projeto, lw: 0.5, texto: 'Terreno de projeto' });
+    if (I.perfil.some(([, zn, zp]) => zp < zn - 1e-3)) itens.push({ tipo: 'hachura', cor: CORES.corte, texto: 'Corte' });
+    if (I.perfil.some(([, zn, zp]) => zp > zn + 1e-3)) itens.push({ tipo: 'hachura', cor: CORES.aterro, texto: 'Aterro' });
+  }
+  if (I?.predio?.length) itens.push({ tipo: 'linha', cor: CORES.predio, dash: [3, 1.2], lw: 0.4, texto: 'Prédio e subsolo' });
+  if (I?.fundacoes?.length) itens.push({ tipo: 'fundacao', fill: CORES.fundacao, texto: 'Fundações' });
   itens.push({ tipo: 'regua', texto: estilo.spt30 ? 'Sondagem: N-SPT em golpes/30 cm' : 'Sondagem: N-SPT por metro' });
   return itens;
 }
@@ -344,6 +402,11 @@ export function desenharLegenda(entradas, { x = 0, y = 0, largura = 200, mm = 1,
     } else if (e.tipo === 'rocha') {
       itens.push({ t: 'linha', pts: [[a, b + amH * 0.4], [a + amW, b + amH * 0.4]], cor: CORES.contorno, lw: 0.18, camada: 'LEGENDA' });
       marcasTopoRochoso([[a, b + amH * 0.4], [a + amW, b + amH * 0.4]], 2 * mm, 1.4 * mm).forEach((s) => itens.push({ t: 'linha', pts: s, cor: e.cor, lw: 0.2, camada: 'LEGENDA' }));
+    } else if (e.tipo === 'hachura') {
+      itens.push({ t: 'poli', pts: caixa, fill: null, stroke: CORES.cinza, lw: 0.15, camada: 'LEGENDA' });
+      for (let k = 0.7; k < 8; k += 1.4) itens.push({ t: 'linha', pts: [[a + k * mm, b], [a + k * mm, b + amH]], cor: e.cor, lw: 0.2, camada: 'LEGENDA' });
+    } else if (e.tipo === 'fundacao') {
+      itens.push({ t: 'poli', pts: [[a + 3 * mm, b], [a + 5 * mm, b], [a + 5 * mm, b + amH], [a + 3 * mm, b + amH]], fill: e.fill, stroke: CORES.tinta, lw: 0.15, camada: 'LEGENDA' });
     } else if (e.tipo === 'linha') {
       itens.push({ t: 'linha', pts: [[a, b + amH / 2], [a + amW, b + amH / 2]], cor: e.cor, lw: e.lw || 0.3, dash: e.dash, camada: 'LEGENDA' });
     } else if (e.tipo === 'regua') {

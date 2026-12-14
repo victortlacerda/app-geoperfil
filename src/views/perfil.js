@@ -6,6 +6,7 @@ import { geometriaPerfil } from '../geo/perfil2d.js';
 import { perfilDoCorte } from '../geo/corte.js';
 import { desenharPerfil, legendaPerfil } from '../geo/desenho.js';
 import { estiloPadrao } from '../model/projeto.js';
+import { implantacaoNoCorte } from '../geo/contexto.js';
 import { ajustarCanvas } from './hatch.js';
 import { renderCanvas } from './renderCanvas.js';
 import { ACCENT } from '../styles/tema.js';
@@ -18,7 +19,7 @@ export function criarPerfil(app) {
   const area = document.getElementById('canvasArea');
   const canvas = document.getElementById('profileCanvas');
   const o = app.ui.perfil; // { axis, showNA, showLab, showSPT, showHatch, zoom, panX }
-  let W = 0, H = 0, bhs = [], ext = { minCota: 0, maxCota: 1 }, geo = null;
+  let W = 0, H = 0, bhs = [], ext = { minCota: 0, maxCota: 1 }, geo = null, impl = null;
   let pertoV = null; // alça vertical do contato mais perto do mouse (só ela aparece)
   let arrasteP = null; // alça de acunhamento sendo arrastada: { chave, vao, tipo, t }
 
@@ -47,6 +48,12 @@ export function criarPerfil(app) {
     const ajustes = { ...(corte?.ajustes || {}) };
     if (arrasteP) ajustes[arrasteP.chave] = arrasteP.t;
     geo = geometriaPerfil(bhs, { ajustes, modo: corte?.modo || 'interpolado' });
+    impl = bhs.length >= 2 ? implantacaoNoCorte(app.store.doc, corte, bhs, geo) : null;
+    // fundações e subsolo mais fundos que as sondagens entram na janela
+    if (impl) {
+      const fundo = Math.min(...impl.fundacoes.map((f) => f.base), ...impl.predio.filter((p) => p.fundo !== null).map((p) => p.fundo));
+      if (fundo < ext.minCota) ext = { ...ext, minCota: fundo - 1 };
+    }
     clampPan();
   }
 
@@ -72,7 +79,7 @@ export function criarPerfil(app) {
     const { itens } = desenharPerfil({
       bhs, furos: visiveis, geo, corte, estilo: est, axis: o.axis, X: pwx, Y: pwy, mm: MM, janela, cTopo: ext.maxCota,
       mostrar: { na: o.showNA, spt: o.showSPT, rotulos: est.rotulos, hachura: est.hachura },
-      naProjeto: cfg.naProjeto, referencias: cfg.referencias || [],
+      naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], implantacao: impl,
     });
     renderCanvas(ctx, itens, MM, [PML, PMT, PML + ppW(), PMT + ppH()]);
     if (o.editar && app.corteAtivo()?.modo !== 'degrau') geo.pontas.filter(alcaVisivel).forEach((pt) => {
@@ -101,8 +108,10 @@ export function criarPerfil(app) {
     const el = document.getElementById('legendPanel');
     if (bhs.length < 2 || !geo) { el.innerHTML = ''; return; }
     const cfg = app.store.doc.projeto;
-    const itens = legendaPerfil(bhs, geo, { estilo: estilo(), naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], mostrar: { na: o.showNA } });
+    const itens = legendaPerfil(bhs, geo, { estilo: estilo(), naProjeto: cfg.naProjeto, referencias: cfg.referencias || [], mostrar: { na: o.showNA }, implantacao: impl });
     const amostra = (e) => {
+      if (e.tipo === 'hachura') return `<div class="leg-sw" style="background:repeating-linear-gradient(90deg,${e.cor} 0 1px,#fff 1px 4px)"></div>`;
+      if (e.tipo === 'fundacao') return `<div style="width:6px;height:12px;border:.5px solid #333;background:${e.fill};margin:0 6px"></div>`;
       if (e.tipo === 'material') return `<div class="leg-sw" style="background:${e.fill}"></div>`;
       if (e.tipo === 'bloco') return `<div class="leg-sw" style="background:${e.fill};border-radius:40% 55% 45% 60%"></div>`;
       if (e.tipo === 'rocha') return `<div style="width:18px;height:6px;border-top:1.5px solid #333;background:repeating-linear-gradient(60deg,${e.cor} 0 1px,transparent 1px 4px);margin-right:0"></div>`;
