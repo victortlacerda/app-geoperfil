@@ -4,7 +4,9 @@
 // Carregado sob demanda (import dinâmico) para não pesar nas outras abas.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { modeloBloco, linhaNoDominio } from '../geo/bloco3d.js';
+import { linhaNoDominio } from '../geo/bloco3d.js';
+import { contexto, modeloComTerraplenagem } from '../geo/contexto.js';
+import { alturaPredio, cotaFundoSubsolo } from '../geo/implantacao.js';
 import { niceStep } from '../geo/zonas.js';
 import { sptPorMetro, sptTextos, profMax, resolverFuro } from '../model/projeto.js';
 import { camadasDesenho } from '../geo/horizontes.js';
@@ -312,7 +314,10 @@ export function criarModelo3D(app) {
     const doc = app.store.doc, corte = app.corteAtivo();
     // o modelo usa os furos e o Perfil 2D de cada corte (com os contatos ajustados);
     // só é recalculado quando os dados mudam
-    if (doc !== docModelo) { modelo = modeloBloco(doc.furos, { cortes: doc.cortes, porHorizonte: porHorizonte() }); docModelo = doc; }
+    // o modelo vem do contexto do projeto (topografia, se houver) com a terraplenagem aplicada
+    const ctxI = contexto(doc), et = ctxI.impl.etapas;
+    if (doc !== docModelo) { modelo = modeloComTerraplenagem(ctxI, { terraplenagem: et.terraplenagem, subsolo: et.predio }); docModelo = doc; }
+    const verFuros = o.furos && et.sondagens;
     const info = document.getElementById('m3dInfo');
     if (!modelo) { corteInfo = null; info.textContent = 'Lance furos com camadas para ver o modelo.'; renderLegenda(); return; }
     const dom = modelo.dominio, nU = modelo.unidades.length;
@@ -338,7 +343,7 @@ export function criarModelo3D(app) {
       plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(nrm[0], 0, -nrm[1]).normalize(), P(seg[0][0], seg[0][1], ref.c0));
     }
 
-    construirBloco(modelo);
+    if (et.terreno) construirBloco(modelo);
     const raio = Math.max(0.3, ref.diag / 220);
     const dist = (f) => (corteInfo ? (f.x - corteInfo.seg[0][0]) * corteInfo.nrm[0] + (f.y - corteInfo.seg[0][1]) * corteInfo.nrm[1] : 0);
 
@@ -347,13 +352,13 @@ export function criarModelo3D(app) {
     if (corteInfo) {
       const { corte: c, seg, nrm, u, d } = corteInfo;
       if (cortando()) {
-        construirFace(modelo, seg, d === 0 ? c.id : null);
+        if (et.terreno) construirFace(modelo, seg, d === 0 ? c.id : null);
         // no plano do corte: os furos do corte na posição projetada, como no Perfil 2D
         // (o modelo passa pelo perfil ali); com o plano deslocado, só os furos sobre ele
         const tol = Math.max(1, ref.diag * 0.01);
         const noPerfil = new Set(modelo.colunas.filter((q) => q.corte === c.id && q.furo).map((q) => q.furo));
         const projetar = d === 0 ? modelo.furos.filter((f) => noPerfil.has(f.id)) : modelo.furos.filter((f) => Math.abs(dist(f)) <= tol);
-        if (o.furos) projetar.forEach((f) => {
+        if (verFuros) projetar.forEach((f) => {
           const t = (f.x - seg[0][0]) * u[0] + (f.y - seg[0][1]) * u[1];
           const x = seg[0][0] + u[0] * t - nrm[0] * raio * 1.1, y = seg[0][1] + u[1] * t - nrm[1] * raio * 1.1;
           naFace.add(f.id);
@@ -377,7 +382,7 @@ export function criarModelo3D(app) {
     }
 
     // furos no bloco (visíveis com transparência) e a haste com o nome acima do terreno
-    if (o.furos) modelo.furos.forEach((f) => {
+    if (verFuros) modelo.furos.forEach((f) => {
       if (naFace.has(f.id)) return;
       if (cortando() && dist(f) < 0) return; // do lado removido
       colunaFuro(f, f.x, f.y, 'm', raio);
@@ -385,6 +390,8 @@ export function criarModelo3D(app) {
       rotulo(texto(f.nome, { tamanho: 0.9 }), f.x, f.y, f.cota, ref.diag * 0.03);
     });
 
+    if (et.predio && ctxI.impl.predio) construirPredio(ctxI.impl.predio);
+    if (et.fundacoes && ctxI.impl.fundacoes.length) construirFundacoes(ctxI);
     if (o.grade) referencias(modelo, cMin, cMax, cortando() ? corteInfo : null);
     posicionarRotulos();
     renderLegenda();
@@ -393,6 +400,74 @@ export function criarModelo3D(app) {
       (corte ? (corteInfo ? ` · corte ${corte.nome}` : ` · corte ${corte.nome} fora do bloco`) : '');
     if (o.vistaPendente) { const v = o.vistaPendente; o.vistaPendente = null; precisaEnquadrar = false; vista(v); }
     else if (precisaEnquadrar) { precisaEnquadrar = false; ajustar(); }
+  }
+
+  // ── implantação: prédio e fundações ──
+  function prisma(pts, z0, z1, mat, info) {
+    // paredes e tampas de um polígono extrudado entre as cotas z0 e z1
+    const pos = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+      const A0 = P(ax, ay, z0), A1 = P(ax, ay, z1), B0 = P(bx, by, z0), B1 = P(bx, by, z1);
+      pos.push(...A0.toArray(), ...B0.toArray(), ...A1.toArray(), ...A1.toArray(), ...B0.toArray(), ...B1.toArray());
+    }
+    const tri = THREE.ShapeUtils.triangulateShape(pts.map(([x, y]) => new THREE.Vector2(x, y)), []);
+    [z0, z1].forEach((z) => tri.forEach((t) => t.forEach((q) => pos.push(...P(pts[q][0], pts[q][1], z).toArray()))));
+    return malha(pos, null, mat, info, false);
+  }
+  const matImpl = new Map();
+  function materialImpl(chave, cor, op) {
+    if (!matImpl.has(chave)) matImpl.set(chave, new THREE.MeshStandardMaterial({ color: cor, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, transparent: op < 1, opacity: op, depthWrite: op >= 1 }));
+    const m = matImpl.get(chave);
+    m.clippingPlanes = clip('m');
+    m.opacity = op * (o.raiox ? 0.6 : 1); m.transparent = m.opacity < 1; m.depthWrite = m.opacity >= 1;
+    m.needsUpdate = true;
+    return m;
+  }
+  function construirPredio(p) {
+    const topo = p.cotaTerreo + alturaPredio(p);
+    raiz.add(prisma(p.pontos, p.cotaTerreo, topo, materialImpl('predio', 0xdfe4ec, 0.55), { predio: p.nome }));
+    // linhas de cada pavimento e arestas verticais
+    const nPav = Math.max(1, p.altura ? Math.round(alturaPredio(p) / p.peDireito) : p.andares);
+    for (let a = 0; a <= nPav; a++) {
+      const z = p.cotaTerreo + (alturaPredio(p) * a) / nPav;
+      raiz.add(linha([...p.pontos, p.pontos[0]].map(([x, y]) => P(x, y, z)), 0x5a6270, 'm', a === 0 || a === nPav ? 0.9 : 0.35));
+    }
+    p.pontos.forEach(([x, y]) => raiz.add(linha([P(x, y, p.cotaTerreo), P(x, y, topo)], 0x5a6270, 'm', 0.7)));
+    if (p.subsolos > 0) {
+      const z0 = cotaFundoSubsolo(p);
+      raiz.add(prisma(p.pontos, z0, p.cotaTerreo, materialImpl('subsolo', 0xa9b1bd, 0.35), { predio: `${p.nome} – subsolo` }));
+      raiz.add(linha([...p.pontos, p.pontos[0]].map(([x, y]) => P(x, y, z0)), 0x5a6270, 'm', 0.6));
+    }
+    const cx = p.pontos.reduce((s, q) => s + q[0], 0) / p.pontos.length, cy = p.pontos.reduce((s, q) => s + q[1], 0) / p.pontos.length;
+    rotulo(texto(`${p.nome} · ${nPav} pav.`, { tamanho: 0.8 }), cx, cy, topo, ref.diag * 0.02);
+  }
+  function construirFundacoes(ctxI) {
+    const mat = materialImpl('fundacao', 0x7d8088, 1);
+    ctxI.impl.fundacoes.forEach((f) => {
+      const { topo, base } = ctxI.cotasFundacao(f);
+      const h = topo - base;
+      if (!(h > 0)) return;
+      let obj;
+      if (f.tipo === 'sapata') {
+        obj = new THREE.Mesh(new THREE.BoxGeometry(f.B, h, f.L ?? f.B), mat);
+        obj.rotation.y = ((f.rot || 0) * Math.PI) / 180;
+        obj.position.copy(P(f.x, f.y, (topo + base) / 2));
+      } else if (f.tipo === 'tubulao') {
+        const db = f.db ?? f.d * 2, hb = Math.min(h * 0.6, Math.max(0.3, ((db - f.d) / 2) * Math.tan(Math.PI / 3)) + 0.2);
+        obj = new THREE.Group();
+        const fuste = new THREE.Mesh(new THREE.CylinderGeometry(f.d / 2, f.d / 2, h - hb, 16), mat);
+        fuste.position.copy(P(f.x, f.y, topo - (h - hb) / 2));
+        const sino = new THREE.Mesh(new THREE.CylinderGeometry(f.d / 2, db / 2, hb, 20), mat);
+        sino.position.copy(P(f.x, f.y, base + hb / 2));
+        obj.add(fuste, sino);
+      } else {
+        obj = new THREE.Mesh(new THREE.CylinderGeometry(f.d / 2, f.d / 2, h, 14), mat);
+        obj.position.copy(P(f.x, f.y, (topo + base) / 2));
+      }
+      obj.traverse((q) => { q.userData.fundacao = f.nome; });
+      raiz.add(obj);
+    });
   }
 
   /** Régua de cotas num canto, coordenadas nos cantos e seta do norte. */
@@ -457,12 +532,14 @@ export function criarModelo3D(app) {
       mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       raio.setFromCamera(mouse, camera);
       const alvos = [];
-      raiz.traverse((obj) => { if (obj.isMesh && obj.visible && (obj.userData.code || obj.userData.base)) alvos.push(obj); });
+      raiz.traverse((obj) => { if (obj.isMesh && obj.visible && (obj.userData.code || obj.userData.base || obj.userData.predio || obj.userData.fundacao)) alvos.push(obj); });
       const hit = raio.intersectObjects(alvos, false).find((h) => !cortando() || h.object.material.clippingPlanes.length === 0 || plano.distanceToPoint(h.point) >= -1e-6);
       if (!hit) { dica.textContent = ''; return; }
       const cota = hit.point.y / o.exagero + ref.c0;
       const d = hit.object.userData;
       if (d.base) { dica.textContent = `Base do modelo · cota ${fmt(cota, 2)} m`; return; }
+      if (d.predio) { dica.textContent = `${d.predio} · cota ${fmt(cota, 2)} m`; return; }
+      if (d.fundacao) { dica.textContent = `Fundação ${d.fundacao} · cota ${fmt(cota, 2)} m`; return; }
       const s = solo(d.code), sec = d.origem ? secLabel(d.origem) : '';
       dica.textContent = `${s.horizonte ? s.label : `${s.code} — ${s.label.split('—').pop().trim()}${sec ? ` (${sec})` : ''}`}${d.furo ? ` · ${d.furo}` : ''} · cota ${fmt(cota, 2)} m`;
     });

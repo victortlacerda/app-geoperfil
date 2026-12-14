@@ -54,7 +54,10 @@ export const codigoHorizonte = (sec) => `H:${sec}`;
 export const ehHorizonte = (code) => String(code || '').startsWith('H:');
 
 /** Solo do catálogo com a cor do projeto aplicada. Código desconhecido cai no padrão. */
+/** Unidades que não são solo do boletim (aterro de projeto da terraplenagem). */
+export const ATERRO_PROJETO = '_aterro';
 export function solo(code) {
+  if (code === ATERRO_PROJETO) return { code, label: 'Aterro de projeto', nome: 'Aterro de projeto', fill: '#C9A46A', hatch: '', hex: '#6B4E1E', horizonte: 'PROJ' };
   if (ehHorizonte(code)) {
     const h = SEC.find((s) => s.value === code.slice(2)) || SEC[0];
     return { code, label: h.label, nome: h.label, fill: coresProjeto[code] || h.cor || '#dddddd', hatch: '', hex: '#333333', horizonte: h.value };

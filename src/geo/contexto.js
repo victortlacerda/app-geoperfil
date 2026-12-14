@@ -4,6 +4,7 @@
 // troca o objeto a cada alteração, então a referência basta como chave).
 import { modeloBloco } from './bloco3d.js';
 import { implantacaoPadrao, criarTIN, superficieProjeto, volumes as calcVolumes, cotasFundacao } from './implantacao.js';
+import { ATERRO_PROJETO } from '../model/catalogo.js';
 
 let ultimo = null;
 
@@ -44,3 +45,39 @@ export function contexto(doc) {
 
 // o domínio do bloco depende de onde estão platôs, prédio e fundações
 const extrasChave = (impl) => JSON.stringify([impl.plataformas.map((p) => p.pontos), impl.predio?.pontos, impl.fundacoes.map((f) => [f.x, f.y])]);
+
+/**
+ * Modelo em bloco com a terraplenagem (e a escavação do subsolo) aplicada:
+ * as camadas acima da superfície de projeto saem (corte) e entra uma unidade
+ * "aterro de projeto" entre o terreno natural e a superfície (aterro).
+ * @param ctx contexto(doc)
+ * @param opcoes.subsolo escava o subsolo do prédio
+ */
+export function modeloComTerraplenagem(ctx, { terraplenagem = true, subsolo = true } = {}) {
+  const m = ctx.modelo;
+  if (!m) return null;
+  const impl = terraplenagem ? ctx.impl : { ...ctx.impl, plataformas: [] };
+  const sup = superficieProjeto(impl, ctx.zNat, { subsolo });
+  const mexe = impl.plataformas.length || (subsolo && impl.predio?.subsolos);
+  if (!mexe) return m;
+  const ajustar = (x, y, c) => {
+    const s = sup(x, y), z = c[0] + (s.z - s.zn); // a variação de projeto aplicada ao terreno do modelo
+    return [z, Math.min(c[0], z), ...c.slice(1).map((v) => Math.min(v, z))];
+  };
+  const N = m.contatos[0].length, nC = m.contatos.length;
+  const contatos = Array.from({ length: nC + 1 }, () => new Float64Array(N));
+  for (let j = 0; j <= m.ny; j++) for (let i = 0; i <= m.nx; i++) {
+    const k = j * (m.nx + 1) + i;
+    const c = ajustar(m.xs[i], m.ys[j], m.contatos.map((a) => a[k]));
+    c.forEach((v, u) => { contatos[u][k] = v; });
+  }
+  const comNA = (p, c) => ({ contatos: c, na: p.na === null ? null : Math.min(p.na, c[0]) });
+  return {
+    ...m,
+    unidades: [{ codigo: ATERRO_PROJETO, origem: '' }, ...m.unidades],
+    contatos,
+    pontual: (x, y) => { const p = m.pontual(x, y); return comNA(p, ajustar(x, y, p.contatos)); },
+    naMalha: (x, y) => { const p = m.naMalha(x, y); return comNA(p, ajustar(x, y, p.contatos)); },
+    terraplenado: true,
+  };
+}

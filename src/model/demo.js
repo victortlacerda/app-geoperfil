@@ -70,6 +70,24 @@ export function projetoDemo() {
   p.projeto.fusoUTM = '23S';
   aplicarImportacao(p, registrosDemo());
   p.projeto.estilo = { ...(p.projeto.estilo || {}), cor: 'horizonte' };
+  // implantação: platô na meia encosta, prédio de 10 pavimentos com 1 subsolo,
+  // estacas sob o prédio, sapatas na guarita e um tubulão no canto
+  const estacas = [];
+  [610055, 610075, 610095].forEach((x, i) => [7795085, 7795100, 7795115].forEach((y, j) => {
+    estacas.push({ id: `fd_e${i}${j}`, nome: `E${i * 3 + j + 1}`, tipo: 'estaca', x, y, d: 0.5, ref: 'projeto', nivel: 4, comp: 14 });
+  }));
+  p.implantacao = {
+    topografia: { pontos: [], origem: '' },
+    plataformas: [{ id: 'pl_demo', nome: 'Platô 1', pontos: [[610030, 7795060], [610120, 7795060], [610120, 7795135], [610030, 7795135]], cota: 893, taludeCorte: 1, taludeAterro: 1.5 }],
+    predio: { nome: 'Edifício', pontos: [[610045, 7795075], [610105, 7795075], [610105, 7795125], [610045, 7795125]], cotaTerreo: 893, andares: 10, peDireito: 3, altura: null, subsolos: 1, peDireitoSubsolo: 3 },
+    fundacoes: [
+      ...estacas,
+      { id: 'fd_s1', nome: 'S1', tipo: 'sapata', x: 610036, y: 7795066, B: 2, L: 2, h: 0.6, rot: 0, ref: 'projeto', nivel: 1.5 },
+      { id: 'fd_s2', nome: 'S2', tipo: 'sapata', x: 610036, y: 7795072, B: 2, L: 2, h: 0.6, rot: 0, ref: 'projeto', nivel: 1.5 },
+      { id: 'fd_t1', nome: 'T1', tipo: 'tubulao', x: 610113, y: 7795128, d: 1, db: 2, ref: 'projeto', nivel: 1, comp: 9 },
+    ],
+    etapas: { terreno: true, sondagens: true, terraplenagem: true, fundacoes: true, predio: true },
+  };
   p.cortes = [
     { id: 'c_demo_a', nome: "A–A'", p1: [610000, 7795030], p2: [610150, 7795240], lado: 1, faixa: 25, incluir: 'ambos', modo: 'suave' },
     { id: 'c_demo_b', nome: "B–B'", p1: [610000, 7795100], p2: [610150, 7795100], lado: 1, faixa: 15, incluir: 'ambos', modo: 'suave' },

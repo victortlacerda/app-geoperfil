@@ -10,6 +10,7 @@ import { criarCamadas } from './views/camadas.js';
 import { criarPerfil } from './views/perfil.js';
 import { criarImplantacao } from './views/implantacao.js';
 import { contexto } from './geo/contexto.js';
+import { implantacaoPadrao, ETAPAS } from './geo/implantacao.js';
 import { lerCSV, interpretarTabela, aplicarImportacao, MODELO_CSV, MODELO_XLSX } from './io/csv.js';
 import { baixar, lerTexto, lerXLSX, escreverXLSX, nomeArquivo } from './io/arquivos.js';
 import { corFuro, OK, ACCENT } from './styles/tema.js';
@@ -418,6 +419,16 @@ const acoes = {
     ui.perfil[k] = !ui.perfil[k];
     botoesEstilo(); perfil.draw();
   },
+  etapas(_, botao) {
+    const pop = $('etapasPop');
+    if (!pop.hidden) { pop.hidden = true; return; }
+    const et = implantacaoPadrao(store.doc.implantacao || {}).etapas;
+    pop.innerHTML = '<div class="leg-ttl">Etapas</div>' + ETAPAS.map((e) => `<label class="mchk"><input type="checkbox" data-etapa="${e.id}" ${et[e.id] ? 'checked' : ''}/> ${e.nome}</label>`).join('')
+      + '<div class="hint">Valem para o 3D, o Perfil 2D e a prancha.</div>';
+    const r = botao.getBoundingClientRect();
+    pop.style.left = `${Math.min(window.innerWidth - 230, r.left)}px`; pop.style.top = `${r.bottom + 4}px`;
+    pop.hidden = false;
+  },
   dialogoPrancha() {
     if (!store.doc.cortes.length) { toast('Defina pelo menos um corte na aba Planta.'); return; }
     const c = pranchaPadrao(store.doc.projeto.prancha || {});
@@ -536,7 +547,16 @@ document.addEventListener('click', (e) => {
   const fn = acoes[el.dataset.action];
   if (!fn) return;
   if (el.dataset.action === 'removerFuro' || el.dataset.action === 'removerCorte') e.stopPropagation();
-  fn(el.dataset.arg);
+  fn(el.dataset.arg, el);
+});
+// etapas: caixa flutuante; fecha ao clicar fora
+document.addEventListener('mousedown', (e) => {
+  const pop = $('etapasPop');
+  if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-action="etapas"]')) pop.hidden = true;
+});
+$('etapasPop').addEventListener('change', (e) => {
+  const id = e.target.dataset.etapa; if (!id) return;
+  store.commit((d) => { const i = implantacaoPadrao(d.implantacao || {}); i.etapas[id] = e.target.checked; d.implantacao = i; });
 });
 $('corteSelect').addEventListener('change', (e) => app.selecionarCorte(e.target.value || null));
 $('fileOpen').addEventListener('change', async (e) => {

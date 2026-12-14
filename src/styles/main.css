@@ -247,3 +247,6 @@ button,input,select{font-family:var(--f)}
 .impl-vols b.aterro{color:#2F7D32}
 .impl-cor{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:.5px solid var(--br)}
 .impl-tab select{min-width:92px}
+.etapas-pop{position:fixed;z-index:60;background:var(--bg);border:.5px solid var(--br2);border-radius:8px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:200px}
+.etapas-pop .mchk{margin:4px 0}
+.etapas-pop .hint{font-size:10px;color:var(--tx3);margin-top:4px}
